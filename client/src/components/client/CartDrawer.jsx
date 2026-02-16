@@ -1,0 +1,83 @@
+import React from 'react';
+import { useCart } from '../../context/CartContext';
+import { FaTimes, FaTrash } from 'react-icons/fa';
+
+export const CartDrawer = ({ onCheckout }) => {
+    const { cartItems, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, cartTotal } = useCart();
+
+    if (!isCartOpen) return null;
+
+    return (
+        <div className='fixed inset-0 z-50 flex justify-end'>
+            {/* Fondo oscuro transparente (Overlay) */}
+            <div 
+                className='absolute inset-0 bg-black/60 backdrop-blur-sm'
+                onClick={() => setIsCartOpen(false)}
+            ></div>
+
+            {/* Panel Lateral */}
+            <div className='relative w-full max-w-md bg-brand-brown-dark h-full shadow-2xl flex flex-col border-l border-brand-brown-light/30'>
+                
+                {/* Header */}
+                <div className='p-6 flex justify-between items-center border-b border-brand-brown-light/20 bg-brand-brown'>
+                    <h2 className='text-white font-display text-2xl'>Tu Parrilla</h2>
+                    <button onClick={() => setIsCartOpen(false)} className='text-gray-400 hover:text-white'>
+                        <FaTimes size={24} />
+                    </button>
+                </div>
+
+                {/* Lista de Productos */}
+                <div className='flex-1 overflow-y-auto p-6 space-y-6'>
+                    {cartItems.length === 0 ? (
+                        <div className='text-center text-gray-500 mt-10'>
+                            <p>Tu carrito esta vacio.</p>
+                        </div>
+                    ) : (
+                        cartItems.map(item => (
+                            <div key={item.id} className='flex gap-4 bg-brand-brown/50 p-3 rounded-xl border border-brand-brown-light/10'>
+                                {/* Imagen */}
+                                <img src={item.image_url} alt={item.name} className='w-20 h-20 object-cover rounded-lg' />
+                                
+                                {/* Info */}
+                                <div className='flex-1'>
+                                    <h3 className='text-white font-bold text-sm'>{item.name}</h3>
+                                    <p className='text-brand-orange font-display'>${item.price}</p>
+                                    
+                                    {/* Controles (+ -) */}
+                                    <div className='flex items-center gap-3 mt-2'>
+                                        <button onClick={() => updateQuantity(item.id, -0.5)} className='w-6 h-6 bg-brand-brown-light rounded flex items-center justify-center text-white hover:bg-brand-orange'>-</button>
+                                        <span className='text-white text-sm'>{item.quantity} kg</span>
+                                        <button onClick={() => updateQuantity(item.id, 0.5)} className='w-6 h-6 bg-brand-brown-light rounded flex items-center justify-center text-white hover:bg-brand-orange'>+</button>
+                                    </div>
+                                </div>
+
+                                {/* Eliminar */}
+                                <button onClick={() => removeFromCart(item.id)} className='text-gray-500 hover:text-red-500 h-fit'>
+                                    <FaTrash />
+                                </button>
+                            </div>
+                        ))
+                    )}
+                </div>
+
+                {/* Footer (Total y Bot�n) */}
+                <div className='p-6 bg-brand-brown border-t border-brand-brown-light/20'>
+                    <div className='flex justify-between items-center mb-4'>
+                        <span className='text-gray-400'>Total Estimado</span>
+                        <span className='text-2xl font-display text-brand-orange font-bold'>$\{cartTotal.toFixed(2)}</span>
+                    </div>
+                    <button 
+                        onClick={() => {
+                            setIsCartOpen(false); // Cierra el drawer
+                            onCheckout();         // Cambia la vista
+                        }}
+                        className='w-full bg-brand-orange text-white py-4 rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/20'
+                    >
+                        FINALIZAR COMPRA ?
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
