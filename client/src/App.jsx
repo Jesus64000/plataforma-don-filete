@@ -1,9 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { getProducts } from './services/api';
+import { getProducts, getCategories } from './services/api';
 import { ProductCard } from './components/client/ProductCard';
-// Importamos íconos necesarios
-import { FaSearch, FaUser, FaShoppingBag, FaDrumstickBite, FaHamburger, FaBacon, FaSignOutAlt, FaUserShield } from 'react-icons/fa';
-import { GiMeat, GiSteak } from 'react-icons/gi'; 
+// Importamos íconos necesarios (ACTUALIZADO - Removed problematic icons)
+import { 
+    FaSearch, FaUser, FaShoppingBag, FaDrumstickBite, FaHamburger, FaBacon, FaSignOutAlt, 
+    FaUserShield, FaLeaf, FaFish, FaFire, FaWineBottle, FaGlassCheers, FaCheese, FaPepperHot, 
+    FaUtensils, FaCarrot, FaLemon, FaAppleAlt, FaBeer, FaCocktail, FaPizzaSlice, 
+    FaIceCream, FaCoffee, FaBreadSlice, FaEgg, FaHotdog, FaSnowflake
+} from 'react-icons/fa';
+import { 
+    GiMeat, GiSteak, GiChickenOven, GiSausage, GiBarbecue, GiBroccoli, GiCow, GiPig, 
+    GiCorn, GiTomato, GiSandwich, GiTacos, GiShrimp, GiSquid, 
+    GiMilkCarton, GiWaterBottle, GiCupcake, GiCakeSlice, GiGrapes, GiBanana, 
+    GiPineapple, GiOrangeSlice, GiSaltShaker, GiCampfire, GiKnifeFork, GiChiliPepper
+} from 'react-icons/gi'; 
 import { CartProvider, useCart } from './context/CartContext';
 import { CartDrawer } from './components/client/CartDrawer';
 import { CheckoutPage } from './pages/public/CheckoutPage';
@@ -15,6 +25,7 @@ import { RegisterPage } from './pages/public/RegisterPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminProducts } from './pages/admin/AdminProducts';
 import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminCategories } from './pages/admin/AdminCategories';
 
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
 
@@ -111,21 +122,99 @@ const HeroSection = ({ onCtaClick }) => (
     </section>
 );
 
-const CategoriesSection = ({ onCategoryClick }) => {
-    const categories = [
-        { name: 'Res', icon: <GiSteak size={30} /> },
-        { name: 'Cerdo', icon: <FaBacon size={30} /> },
-        { name: 'Pollo', icon: <FaDrumstickBite size={30} /> },
-        { name: 'Combos', icon: <FaHamburger size={30} /> },
-        { name: 'Charcutería', icon: <GiMeat size={30} /> },
-    ];
+const CategoriesSection = ({ categories = [], onCategoryClick }) => {
+    // Helper para asignar íconos según el nombre (FALLBACK)
+    const getIconForCategory = (name) => {
+        const n = name.toLowerCase();
+        if (n.includes('res') || n.includes('bovin')) return <GiSteak size={30} />;
+        if (n.includes('cerdo') || n.includes('puerco')) return <FaBacon size={30} />;
+        if (n.includes('pollo') || n.includes('ave')) return <FaDrumstickBite size={30} />;
+        if (n.includes('combo') || n.includes('pack')) return <FaHamburger size={30} />;
+        if (n.includes('charcut') || n.includes('embut')) return <GiSausage size={30} />;
+        if (n.includes('pescado') || n.includes('mar')) return <FaFish size={30} />;
+        return <GiMeat size={30} />;
+    };
+
+    // Mapa de Iconos (Sincronizado con Admin)
+    const ICON_MAP = {
+        'GiSteak': <GiSteak size={30} />,
+        'GiMeat': <GiMeat size={30} />,
+        'GiCow': <GiCow size={30} />,
+        'GiPig': <GiPig size={30} />,
+        'FaBacon': <FaBacon size={30} />,
+        'GiChickenOven': <GiChickenOven size={30} />,
+        'FaDrumstickBite': <FaDrumstickBite size={30} />,
+        'GiSausage': <GiSausage size={30} />,
+        
+        // Pescado y Marisco
+        'FaFish': <FaFish size={30} />,
+        'GiShrimp': <GiShrimp size={30} />,
+        'GiSquid': <GiSquid size={30} />,
+
+        // Comida Rápida
+        'FaHamburger': <FaHamburger size={30} />,
+        'FaHotdog': <FaHotdog size={30} />,
+        'FaPizzaSlice': <FaPizzaSlice size={30} />,
+        'GiTacos': <GiTacos size={30} />,
+        'GiSandwich': <GiSandwich size={30} />,
+
+        // Parrilla
+        'GiBarbecue': <GiBarbecue size={30} />,
+        'FaFire': <FaFire size={30} />,
+        'GiCampfire': <GiCampfire size={30} />,
+
+        // Vegetales y Frutas
+        'FaLeaf': <FaLeaf size={30} />,
+        'GiBroccoli': <GiBroccoli size={30} />,
+        'GiCorn': <GiCorn size={30} />,
+        'GiTomato': <GiTomato size={30} />,
+        'FaCarrot': <FaCarrot size={30} />,
+        'FaLemon': <FaLemon size={30} />,
+        'FaAppleAlt': <FaAppleAlt size={30} />,
+        'GiGrapes': <GiGrapes size={30} />,
+        'GiBanana': <GiBanana size={30} />,
+        'GiPineapple': <GiPineapple size={30} />,
+
+        // Lácteos y Otros
+        'FaCheese': <FaCheese size={30} />,
+        'FaEgg': <FaEgg size={30} />,
+        'GiMilkCarton': <GiMilkCarton size={30} />,
+        'FaBreadSlice': <FaBreadSlice size={30} />,
+
+        // Bebidas
+        'FaWineBottle': <FaWineBottle size={30} />,
+        'FaGlassCheers': <FaGlassCheers size={30} />,
+        'FaBeer': <FaBeer size={30} />,
+        'FaCocktail': <FaCocktail size={30} />,
+        'GiWaterBottle': <GiWaterBottle size={30} />,
+        'FaCoffee': <FaCoffee size={30} />,
+        
+        // Extras
+        'FaPepperHot': <FaPepperHot size={30} />,
+        'GiChiliPepper': <GiChiliPepper size={30} />,
+        'GiSaltShaker': <GiSaltShaker size={30} />,
+        'FaShoppingBag': <FaShoppingBag size={30} />,
+        'GiKnifeFork': <GiKnifeFork size={30} />,
+        'FaUtensils': <FaUtensils size={30} />,
+        'FaSnowflake': <FaSnowflake size={30} />,
+        'FaIceCream': <FaIceCream size={30} />,
+        'GiCupcake': <GiCupcake size={30} />,
+        'GiCakeSlice': <GiCakeSlice size={30} />
+    };
+
     return (
         <section className='container mx-auto px-4 md:px-6 py-12 border-b border-brand-brown-light/10'>
             <div className='flex justify-between gap-4 overflow-x-auto pb-4 no-scrollbar md:justify-center'>
-                {categories.map((cat, index) => (
-                    <div onClick={onCategoryClick} key={index} className='flex flex-col items-center gap-3 min-w-[80px] cursor-pointer group'>
-                        <div className='w-20 h-20 rounded-full bg-brand-brown-light/30 border border-brand-brown-light/50 flex items-center justify-center text-brand-gray group-hover:bg-brand-orange group-hover:text-white group-hover:border-brand-orange transition-all shadow-lg'>
-                            {cat.icon}
+                {categories.map((cat) => (
+                    <div onClick={() => onCategoryClick(cat.id)} key={cat.id} className='flex flex-col items-center gap-3 min-w-[80px] cursor-pointer group'>
+                        <div className={`w-20 h-20 rounded-full border flex items-center justify-center transition-all shadow-lg
+                            ${cat.icon /* si tiene icono, usa estilo normal */ 
+                                ? 'bg-brand-brown-light/30 border-brand-brown-light/50 text-brand-gray group-hover:bg-brand-orange group-hover:text-white group-hover:border-brand-orange' 
+                                : 'bg-red-900 border-red-700 text-red-200' /* Debug visuals */
+                            }
+                        `}>
+                            {/* Prioridad: Icono map -> Icono de objeto cat (si es componente directo, raro aquí) -> Fallback nombre */}
+                            {cat.icon && ICON_MAP[cat.icon] ? ICON_MAP[cat.icon] : getIconForCategory(cat.name)}
                         </div>
                         <span className='text-brand-gray font-medium text-sm group-hover:text-brand-orange transition-colors'>
                             {cat.name}
@@ -160,17 +249,21 @@ const MainContent = () => {
     
     // Estados de Datos (Productos, Carrito, etc)
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]); // Categorías dinámicas
     const [loading, setLoading] = useState(true);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [globalSearch, setGlobalSearch] = useState(''); 
+    const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
     const { addToCart } = useCart();
 
     // Verificar sesión al inicio
     useEffect(() => {
-        getProducts()
-            .then(data => {
-                setProducts(data);
+        // Cargar productos y categorías en paralelo
+        Promise.all([getProducts(), getCategories()])
+            .then(([productsData, categoriesData]) => {
+                setProducts(productsData);
+                if(Array.isArray(categoriesData)) setCategories(categoriesData);
                 setLoading(false);
             })
             .catch(err => {
@@ -203,6 +296,8 @@ const MainContent = () => {
     const navigateTo = (page, data = null) => {
         if (page === 'product-detail') setSelectedProduct(data);
         if (page === 'success') setLastOrder(data);
+        if (page === 'catalog') setTargetCategory(data ? Number(data) : 0); // Establecer categoría
+        
         setView(page);
         window.scrollTo(0, 0);
     };
@@ -239,6 +334,8 @@ const MainContent = () => {
                 onLogout={handleLogout}
                 onNavigate={(page) => {
                     if(page === 'products') setView('admin-products');
+                    else if(page === 'categories') setView('admin-categories'); 
+                    else if(page === 'dashboard') setView('admin-dashboard');
                     else setView(page);
                 }}
             >
@@ -248,7 +345,10 @@ const MainContent = () => {
                     onGoToClientView={() => setView('home')} 
                     onNavigate={(page) => {
                         if(page === 'products') setView('admin-products');
-                        else setView(page);
+                        else if(page === 'categories') setView('admin-categories');
+                        else if(page === 'dashboard') setView('admin-dashboard');
+                         // TODO: Manejar orders y customers cuando existan
+                        else console.log("Navegación pendiente:", page);
                     }} 
                 />
             </AdminLayout>
@@ -262,10 +362,29 @@ const MainContent = () => {
                 onLogout={handleLogout}
                 onNavigate={(page) => {
                     if(page === 'dashboard') setView('admin-dashboard');
+                    else if(page === 'categories') setView('admin-categories');
+                    else if(page === 'products') setView('admin-products'); // Quedarse aquí
                     else setView(page);
                 }}
             >
                 <AdminProducts onBack={() => setView('admin-dashboard')} />
+            </AdminLayout>
+        );
+    } else if (view === 'admin-categories' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+         currentView = (
+             <AdminLayout 
+                user={currentUser} 
+                activeTab="categories"
+                onGoToClientView={() => setView('home')} 
+                onLogout={handleLogout}
+                onNavigate={(page) => {
+                    if(page === 'dashboard') setView('admin-dashboard');
+                    else if(page === 'products') setView('admin-products');
+                    else if(page === 'categories') setView('admin-categories'); // Quedarse aquí
+                    else setView(page);
+                }}
+            >
+                <AdminCategories onBack={() => setView('admin-dashboard')} />
             </AdminLayout>
         );
     } else if (view === 'checkout') {
@@ -279,6 +398,7 @@ const MainContent = () => {
         currentView = <CatalogPage 
             onProductClick={(p) => navigateTo('product-detail', p)} 
             initialSearch={globalSearch} 
+            initialCategory={targetCategory}
         />;
     } else if (view === 'product-detail' && selectedProduct) {
         currentView = <ProductDetailPage product={selectedProduct} onBack={() => navigateTo('catalog')} />;
@@ -287,7 +407,10 @@ const MainContent = () => {
         currentView = (
             <main>
                 <HeroSection onCtaClick={() => navigateTo('catalog')} />
-                <CategoriesSection onCategoryClick={() => navigateTo('catalog')} />
+                <CategoriesSection 
+                    categories={categories} // Pasamos las categorías desde la BD
+                    onCategoryClick={(catId) => navigateTo('catalog', catId)} 
+                />
                 
                 {/* Sección Productos Destacados */}
                 <section className='container mx-auto px-4 md:px-6 py-16'>

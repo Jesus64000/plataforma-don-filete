@@ -1,21 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { getProducts } from '../../services/api';
+import { getProducts, getCategories } from '../../services/api';
 import { ProductCard } from '../../components/client/ProductCard';
 import { useCart } from '../../context/CartContext';
 import { FaFilter, FaChevronDown, FaThLarge, FaList, FaSearch } from 'react-icons/fa';
 
-export const CatalogPage = ({ onProductClick, initialSearch = '' }) => {
+export const CatalogPage = ({ onProductClick, initialSearch = '', initialCategory = 0 }) => {
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const { addToCart } = useCart();
     
     // Estados de Filtros
     const [priceRange, setPriceRange] = useState(2000); // Rango máximo inicial
-    const [selectedCategory, setSelectedCategory] = useState('Todo');
+    const [selectedCategory, setSelectedCategory] = useState(initialCategory); 
     const [searchTerm, setSearchTerm] = useState(initialSearch); // Buscador interno
+
+    // Actualizar categoría si cambia desde props
+    useEffect(() => {
+        setSelectedCategory(initialCategory);
+    }, [initialCategory]);
 
     // Cargar productos
     useEffect(() => {
         getProducts().then(setProducts).catch(console.error);
+        getCategories().then(data => {
+            // Asegurarnos de que data sea un array
+            if(Array.isArray(data)) setCategories(data);
+        }).catch(console.error);
     }, []);
 
     // Actualizar búsqueda si viene del Navbar
@@ -23,18 +33,13 @@ export const CatalogPage = ({ onProductClick, initialSearch = '' }) => {
         setSearchTerm(initialSearch);
     }, [initialSearch]);
 
-    const categories = ['Todo', 'Res', 'Cerdo', 'Pollo', 'Charcutería', 'Combos'];
+    // const categories = ['Todo', 'Res', 'Cerdo', 'Pollo', 'Charcutería', 'Combos']; // ELIMINADO
 
     // --- LÓGICA DE FILTRADO (EL CEREBRO) ---
     const filteredProducts = products.filter(product => {
         // 1. Filtro por Categoría
-        // Nota: Asumimos que la BD devuelve category_id. 
-        // Para este ejemplo, mapeamos IDs a Nombres o usamos lógica simple.
-        // Si tu BD usa IDs: 1=Res, 2=Cerdo, 3=Pollo. Ajusta esto según tus datos reales.
-        const catMap = { 1: 'Res', 2: 'Cerdo', 3: 'Pollo' };
-        const productCatName = catMap[product.category_id] || 'Otros';
-        
-        const matchCategory = selectedCategory === 'Todo' || productCatName === selectedCategory;
+        // Usamos comparación laxa (==) para manejar string/number
+        const matchCategory = selectedCategory == 0 || product.category_id == selectedCategory;
 
         // 2. Filtro por Precio
         const matchPrice = parseFloat(product.price) <= priceRange;
@@ -66,21 +71,19 @@ export const CatalogPage = ({ onProductClick, initialSearch = '' }) => {
                             <FaSearch className="absolute top-3 left-3 text-brand-gray" />
                         </div>
 
-                        {/* Tabs de Categorías */}
-                        <div className="flex gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 no-scrollbar">
-                            {categories.map(cat => (
-                                <button 
-                                    key={cat}
-                                    onClick={() => setSelectedCategory(cat)}
-                                    className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all ${
-                                        selectedCategory === cat 
-                                        ? 'bg-brand-orange text-white shadow-lg shadow-orange-500/20' 
-                                        : 'bg-brand-brown-light/30 text-brand-gray hover:bg-brand-brown-light/50 hover:text-white'
-                                    }`}
-                                >
-                                    {cat}
-                                </button>
-                            ))}
+                        {/* Dropdown de Categorías (Reemplazando botones horizontales) */}
+                        <div className="relative w-full md:w-64">
+                            <select
+                                value={selectedCategory}
+                                onChange={(e) => setSelectedCategory(Number(e.target.value))}
+                                className="w-full appearance-none bg-brand-brown-dark border border-brand-brown-light/30 text-white py-3 px-4 pr-10 rounded-lg outline-none focus:border-brand-orange focus:ring-1 focus:ring-brand-orange transition-all cursor-pointer font-medium shadow-sm hover:border-brand-orange/50"
+                            >
+                                <option value={0} className="bg-brand-brown">Todas las Categorías</option>
+                                {categories.map(cat => (
+                                    <option key={cat.id} value={cat.id} className="bg-brand-brown">{cat.name}</option>
+                                ))}
+                            </select>
+                            <FaChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-gray pointer-events-none" size={12} />
                         </div>
                     </div>
                 </div>

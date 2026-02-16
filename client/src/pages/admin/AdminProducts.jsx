@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown } from 'react-icons/fa';
 
 export const AdminProducts = ({ onBack }) => {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [categories, setCategories] = useState([]); // <--- NUEVO ESTADO
+    const [categories, setCategories] = useState([]); 
+    const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
+    const [categoryFilter, setCategoryFilter] = useState('ALL');
     
     // Estado del Modal (Formulario)
     const [showModal, setShowModal] = useState(false);
@@ -86,11 +88,14 @@ export const AdminProducts = ({ onBack }) => {
         // Usamos FormData porque enviamos Archivos
         const data = new FormData();
         data.append('name', formData.name);
-        data.append('description', formData.description);
+        data.append('description', formData.description || ''); // Envía string vacío si es null
         data.append('price', formData.price);
         data.append('category_id', formData.category_id);
         data.append('unit_type', formData.unit_type);
-        data.append('is_featured', formData.is_featured ? 1 : 0);
+        
+        // CORRECCIÓN DOCTOR: Asegurar que se envíe '1' o '0' como string, 
+        // ya que FormData convierte todo a string
+        data.append('is_featured', formData.is_featured ? '1' : '0');
 
         if (formData.image) data.append('image', formData.image);
 
@@ -122,79 +127,108 @@ export const AdminProducts = ({ onBack }) => {
         fetchProducts();
     };
 
-    const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    const filteredProducts = products.filter(p => {
+        const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+        // Nota: p.category_id es número, el value del select es string, usamos == para que coincida
+        const matchesCategory = categoryFilter === 'ALL' || p.category_id == categoryFilter;
+        return matchesSearch && matchesCategory;
+    });
 
     return (
         <div className="font-sans text-brand-white">
-            {/* Header (Móvil y Desktop integrado) */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-               <div>
-                    <h2 className="text-sm font-bold text-brand-orange uppercase tracking-wider mb-1">Tu Inventario</h2>
-                    <p className="text-brand-gray text-sm">Gestiona tus cortes, precios y stock en tiempo real.</p>
-               </div>
-                <button 
-                    onClick={() => openModal()}
-                    className="bg-brand-orange text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-orange-600 shadow-lg shadow-orange-500/20 transition-all hover:-translate-y-1 w-full md:w-auto justify-center"
-                >
-                    <FaPlus /> Nuevo Corte
-                </button>
+            
+            {/* HEADER SUPERIOR */}
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 mb-8">
+                <div>
+                     <h2 className="text-sm font-bold text-brand-orange uppercase tracking-wider mb-1">Inventario</h2>
+                    <h1 className="text-3xl font-display font-bold">Gestión de Cortes ({filteredProducts.length})</h1>
+                </div>
+
+                {/* BARRA DE HERRAMIENTAS */}
+                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto bg-brand-brown p-2 rounded-2xl border border-brand-brown-light/20 shadow-md">
+                    
+                    {/* Buscador */}
+                    <div className="relative flex-1 xl:w-64">
+                        <FaSearch className="absolute top-3 left-3 text-brand-gray text-xs" />
+                        <input 
+                            type="text" 
+                            placeholder="Buscar..." 
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full bg-brand-brown-dark rounded-xl py-2 pl-9 pr-4 text-sm text-white border border-brand-brown-light/10 outline-none focus:border-brand-orange placeholder-brand-gray/50"
+                        />
+                    </div>
+
+                    <div className="h-8 w-px bg-brand-brown-light/20 mx-2 hidden sm:block"></div>
+
+                    {/* Filtro Categoría (Nuevo Selector) */}
+                    <div className="relative">
+                        <select 
+                            value={categoryFilter}
+                            onChange={(e) => setCategoryFilter(e.target.value)}
+                            className="appearance-none bg-brand-brown-dark border border-brand-brown-light/10 rounded-xl py-2 pl-4 pr-10 text-sm font-bold text-white outline-none cursor-pointer hover:border-brand-orange hover:text-brand-orange transition-all focus:ring-1 focus:ring-brand-orange"
+                        >
+                            <option value="ALL">Todas las Categorías</option>
+                            {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                        </select>
+                        <FaChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-gray pointer-events-none text-xs" />
+                    </div>
+
+                    {/* Toggle Vista */}
+                    <div className="flex bg-brand-brown-dark rounded-lg p-1 border border-brand-brown-light/10">
+                        <button onClick={() => setViewMode('list')} className={`p-2 rounded-md transition-all ${viewMode === 'list' ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-gray hover:text-white'}`}><FaList size={14}/></button>
+                        <button onClick={() => setViewMode('grid')} className={`p-2 rounded-md transition-all ${viewMode === 'grid' ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-gray hover:text-white'}`}><FaThLarge size={14}/></button>
+                    </div>
+
+                    <button onClick={() => openModal()} className="bg-brand-orange text-white px-5 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-orange-600 shadow-lg ml-2 transition-all">
+                        <FaPlus /> <span className="hidden sm:inline">Nuevo</span>
+                    </button>
+                </div>
             </div>
 
-            {/* Buscador */}
-            <div className="mb-6 relative max-w-md">
-                <FaSearch className="absolute top-3.5 left-4 text-brand-gray" />
-                <input 
-                    type="text" 
-                    placeholder="Buscar por nombre..." 
-                    className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-xl py-3 pl-12 text-white outline-none focus:border-brand-orange focus:ring-1 focus:ring-brand-orange transition-all placeholder-brand-gray/50"
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-
-            {/* Tabla */}
-            <div className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 shadow-xl overflow-hidden">
-                <div className="overflow-x-auto">
+            {/* CONTENIDO (Grid vs List) */}
+            {viewMode === 'list' ? (
+                /* VISTA TABLA (Tu código anterior de tabla va aquí) */
+                <div className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 shadow-xl overflow-hidden overflow-x-auto">
                     <table className="w-full text-left">
                         <thead className="bg-brand-brown-dark/50 text-brand-gray uppercase text-xs font-bold border-b border-brand-brown-light/10">
                             <tr>
-                                <th className="px-6 py-4 w-20">Foto</th>
-                                <th className="px-6 py-4">Detalle</th>
-                                <th className="px-6 py-4 text-center">Estado</th>
+                                <th className="px-6 py-4">Producto</th>
+                                <th className="px-6 py-4">Categoría</th>
+                                <th className="px-6 py-4">Precio</th>
+                                <th className="px-6 py-4">Stock</th>
                                 <th className="px-6 py-4 text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-brand-brown-light/10 text-sm">
                             {filteredProducts.map(product => (
-                                <tr key={product.id} className="hover:bg-brand-brown-light/5 transition-colors group">
-                                    <td className="px-6 py-4">
-                                        <div className="w-12 h-12 rounded-lg bg-brand-brown-dark border border-brand-brown-light/20 overflow-hidden relative">
-                                            {product.image_url ? (
-                                                <img src={product.image_url} alt="" className="w-full h-full object-cover" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-brand-gray text-xs">Sin Foto</div>
-                                            )}
+                                <tr key={product.id} className="hover:bg-brand-brown-light/5 group transition-colors">
+                                    <td className="px-6 py-4 flex items-center gap-4">
+                                        <div className="w-12 h-12 rounded-lg bg-brand-brown-dark overflow-hidden relative border border-brand-brown-light/20">
+                                            <img src={product.image_url} className="w-full h-full object-cover" />
+                                        </div>
+                                        <div>
+                                             <div className="font-bold flex items-center gap-2">
+                                                {product.name}
+                                                {product.is_featured === 1 && <FaStar className="text-yellow-400 text-xs" title="Destacado"/>}
+                                             </div>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <div className="font-bold text-white text-base">{product.name}</div>
-                                        <div className="text-brand-orange font-bold text-sm">${product.price} <span className="text-brand-gray text-xs font-normal">/ {product.unit_type}</span></div>
+                                        {/* Buscar nombre de categoría */}
+                                        <span className="bg-brand-brown-dark border border-brand-brown-light/20 px-3 py-1 rounded-full text-xs font-bold text-brand-gray">
+                                            {categories.find(c => c.id === product.category_id)?.name || 'General'}
+                                        </span>
                                     </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <button 
-                                            onClick={() => toggleStock(product)}
-                                            className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                                                product.stock_status === 'AVAILABLE' 
-                                                ? 'bg-green-500/10 text-green-500 border-green-500/20 hover:bg-green-500/20' 
-                                                : 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500/20'
-                                            }`}
-                                        >
+                                    <td className="px-6 py-4 text-brand-orange font-bold text-base">${product.price}</td>
+                                    <td className="px-6 py-4">
+                                        <button onClick={() => toggleStock(product)} className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider border transition-all ${product.stock_status === 'AVAILABLE' ? 'border-green-500/30 text-green-400 bg-green-500/10 hover:bg-green-500/20' : 'border-red-500/30 text-red-400 bg-red-500/10 hover:bg-red-500/20'}`}>
                                             {product.stock_status === 'AVAILABLE' ? 'DISPONIBLE' : 'AGOTADO'}
                                         </button>
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <div className="flex justify-end gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button onClick={() => openModal(product)} className="p-2 text-brand-gray hover:text-white hover:bg-brand-brown-light/20 rounded-lg transition-colors" title="Editar"><FaEdit /></button>
-                                            <button onClick={() => handleDelete(product.id)} className="p-2 text-brand-gray hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors" title="Eliminar"><FaTrash /></button>
+                                            <button onClick={() => openModal(product)} className="p-2 text-brand-gray hover:text-white hover:bg-brand-brown-dark rounded-lg transition-colors"><FaEdit /></button>
+                                            <button onClick={() => handleDelete(product.id)} className="p-2 text-brand-gray hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"><FaTrash /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -203,11 +237,36 @@ export const AdminProducts = ({ onBack }) => {
                     </table>
                     {filteredProducts.length === 0 && (
                         <div className="text-center py-12 text-brand-gray">
-                            <p>No se encontraron productos.</p>
+                            <p>No se encontraron productos con ese filtro.</p>
                         </div>
                     )}
                 </div>
-            </div>
+            ) : (
+                /* VISTA GRID (NUEVA) */
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    {filteredProducts.map(product => (
+                        <div key={product.id} className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 overflow-hidden group hover:border-brand-orange/50 transition-all hover:-translate-y-1 hover:shadow-2xl relative">
+                            <div className="aspect-square relative">
+                                <img src={product.image_url} className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
+                                    <button onClick={() => openModal(product)} className="bg-white text-brand-brown p-2 rounded-full hover:scale-110 transition-transform"><FaEdit /></button>
+                                    <button onClick={() => handleDelete(product.id)} className="bg-red-500 text-white p-2 rounded-full hover:scale-110 transition-transform"><FaTrash /></button>
+                                </div>
+                                {product.is_featured === 1 && <div className="absolute top-2 right-2 bg-yellow-400 text-brand-brown-dark text-[10px] font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1"><FaStar /> TOP</div>}
+                            </div>
+                            <div className="p-4">
+                                <div className="mb-2 h-10">
+                                    <h3 className="font-bold text-white leading-tight line-clamp-2 text-sm">{product.name}</h3>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-brand-orange font-bold text-lg">${product.price}</span>
+                                    <button onClick={() => toggleStock(product)} className={`w-3 h-3 rounded-full transition-all ${product.stock_status === 'AVAILABLE' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] hover:bg-green-400' : 'bg-red-500 hover:bg-red-400'}`} title="Cambiar Stock"></button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {/* MODAL (FORMULARIO) */}
             {showModal && (

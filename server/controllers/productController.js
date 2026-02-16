@@ -34,6 +34,9 @@ exports.updateProduct = async (req, res) => {
     const { name, description, price, category_id, unit_type, is_featured } = req.body;
     
     try {
+        // Log para depuración
+        console.log(`Updating Product ID: ${id}. featured: ${is_featured}`);
+
         // Si suben foto nueva, necesitamos borrar la vieja primero
         let newImageUrl = null;
         if (req.file) {
@@ -50,7 +53,13 @@ exports.updateProduct = async (req, res) => {
 
         // Construir Query Dinámica (solo actualiza lo que enviamos)
         let query = 'UPDATE products SET name=?, description=?, price=?, category_id=?, unit_type=?, is_featured=?';
-        let params = [name, description, price, category_id, unit_type, is_featured ? 1 : 0];
+        
+        // CORRECCIÓN DOCTOR: Convertir explícitamente a número para evitar problemas con booleanos o strings "false"/"true"
+        // Si viene "0", "", "false" o undefined -> será 0
+        // Si viene "1", "true", "on" -> será 1
+        const featuredValue = (is_featured == 1 || is_featured === 'true' || is_featured === true) ? 1 : 0;
+        
+        let params = [name, description, price, category_id, unit_type, featuredValue];
 
         if (newImageUrl) {
             query += ', image_url=?';
@@ -64,6 +73,7 @@ exports.updateProduct = async (req, res) => {
         res.json({ message: 'Producto actualizado ✅' });
 
     } catch (error) {
+        console.error(error);
         res.status(500).json({ error: error.message });
     }
 };

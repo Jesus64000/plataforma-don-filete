@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye } from 'react-icons/fa';
+import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag } from 'react-icons/fa';
 
 // Layout Compartido para el Admin
 export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToClientView, user }) => {
@@ -29,6 +29,12 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                         onClick={() => onNavigate('products')} 
                         icon={<FaBoxOpen />} 
                         label="Productos" 
+                    />
+                    <NavItem 
+                        active={activeTab === 'categories'} 
+                        onClick={() => onNavigate('categories')} 
+                        icon={<FaTag />} 
+                        label="Categorías" 
                     />
                     <NavItem 
                         active={activeTab === 'orders'} 
