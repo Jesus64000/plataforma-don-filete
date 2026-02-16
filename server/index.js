@@ -2,8 +2,10 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const path = require('path');
 require('dotenv').config();
 const db = require('./config/db'); // Importamos la conexión
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -11,6 +13,14 @@ const app = express();
 app.use(cors()); // Permite peticiones del Frontend
 app.use(express.json()); // Permite leer JSON en el body
 app.use(morgan('dev')); // Logs de peticiones en consola
+
+// HACER PÚBLICA LA CARPETA UPLOADS
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// RUTAS
+app.use('/api/auth', authRoutes);
+app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/categories', require('./routes/categoryRoutes'));
 
 // Ruta de Prueba
 app.get('/', (req, res) => {

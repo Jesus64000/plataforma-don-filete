@@ -1,0 +1,99 @@
+import React, { useState } from 'react';
+import { api } from '../../services/api';
+import { FaUser, FaLock, FaArrowRight } from 'react-icons/fa';
+
+export const LoginPage = ({ onLoginSuccess, onRegisterClick, onBack }) => {
+    const [formData, setFormData] = useState({ email: '', password: '' });
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        try {
+            const response = await api.post('/auth/login', formData);
+            const { token, user } = response.data;
+            
+            // Guardar sesión
+            localStorage.setItem('don_filete_token', token);
+            localStorage.setItem('don_filete_user', JSON.stringify(user));
+
+            // ¡AQUÍ ESTÁ LA MAGIA! Pasamos el usuario a App.jsx para que decida dónde mandarlo
+            onLoginSuccess(user);
+
+        } catch (err) {
+            setError('Email o contraseña incorrectos.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-brand-brown-dark flex flex-col justify-center items-center p-4 font-sans text-brand-white">
+            <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl">
+                
+                <div className="text-center mb-8">
+                    <span className="text-4xl">🥩</span>
+                    <h2 className="text-2xl font-display font-bold mt-2">Bienvenido a Don Filete</h2>
+                    <p className="text-brand-gray text-sm">Ingresa para gestionar tus pedidos</p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-brand-gray ml-2">Email</label>
+                        <div className="relative">
+                            <FaUser className="absolute top-4 left-4 text-brand-gray" />
+                            <input 
+                                type="email" 
+                                required
+                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 pr-4 text-white focus:border-brand-orange outline-none transition-colors"
+                                placeholder="tu@email.com"
+                                value={formData.email}
+                                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-brand-gray ml-2">Contraseña</label>
+                        <div className="relative">
+                            <FaLock className="absolute top-4 left-4 text-brand-gray" />
+                            <input 
+                                type="password" 
+                                required
+                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 pr-4 text-white focus:border-brand-orange outline-none transition-colors"
+                                placeholder="••••••••"
+                                value={formData.password}
+                                onChange={(e) => setFormData({...formData, password: e.target.value})}
+                            />
+                        </div>
+                    </div>
+
+                    {error && <p className="text-red-400 text-sm text-center bg-red-900/20 p-2 rounded-lg">{error}</p>}
+
+                    <button 
+                        type="submit" 
+                        disabled={loading}
+                        className="w-full bg-brand-orange text-white py-4 rounded-xl font-bold hover:bg-orange-600 transition-all shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
+                    >
+                        {loading ? 'Ingresando...' : <>Iniciar Sesión <FaArrowRight /></>}
+                    </button>
+                </form>
+
+                <div className="mt-8 text-center space-y-4">
+                    <p className="text-sm text-brand-gray">
+                        ¿No tienes cuenta?{' '}
+                        <button onClick={onRegisterClick} className="text-brand-orange font-bold hover:underline">
+                            Regístrate aquí
+                        </button>
+                    </p>
+                    <button onClick={onBack} className="text-xs text-brand-gray hover:text-white">
+                        Volver a la tienda
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
