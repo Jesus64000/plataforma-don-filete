@@ -26,6 +26,8 @@ import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminProducts } from './pages/admin/AdminProducts';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminCategories } from './pages/admin/AdminCategories';
+import { AdminOrders } from './pages/admin/AdminOrders';
+import { AdminCustomers } from './pages/admin/AdminCustomers';
 
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
 
@@ -67,10 +69,22 @@ const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) =>
                     <div 
                         onClick={onUserClick}
                         className="flex items-center gap-2 cursor-pointer hover:text-brand-orange transition-colors"
+                        title={currentUser ? "Mi Cuenta" : "Iniciar Sesión"}
                     >
                         <FaUser className={currentUser ? "text-brand-orange" : "text-brand-gray"} />
                         {currentUser && <span className="text-xs hidden md:inline font-bold">Hola, {currentUser.name ? currentUser.name.split(' ')[0] : currentUser.full_name?.split(' ')[0]}</span>}
                     </div>
+
+                    {/* Botón Cerrar Sesión (Solo si hay usuario) */}
+                    {currentUser && (
+                        <button 
+                            onClick={onLogout}
+                            className="text-brand-gray hover:text-red-500 transition-colors flex items-center gap-1 ml-2"
+                            title="Cerrar Sesión"
+                        >
+                            <FaSignOutAlt className="text-sm" />
+                        </button>
+                    )}
 
                     {/* Botón Carrito */}
                     <div onClick={() => setIsCartOpen(true)} className='relative cursor-pointer group'>
@@ -335,6 +349,8 @@ const MainContent = () => {
                 onNavigate={(page) => {
                     if(page === 'products') setView('admin-products');
                     else if(page === 'categories') setView('admin-categories'); 
+                    else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'customers') setView('admin-customers');
                     else if(page === 'dashboard') setView('admin-dashboard');
                     else setView(page);
                 }}
@@ -346,8 +362,9 @@ const MainContent = () => {
                     onNavigate={(page) => {
                         if(page === 'products') setView('admin-products');
                         else if(page === 'categories') setView('admin-categories');
+                        else if(page === 'orders') setView('admin-orders');
+                        else if(page === 'customers') setView('admin-customers');
                         else if(page === 'dashboard') setView('admin-dashboard');
-                         // TODO: Manejar orders y customers cuando existan
                         else console.log("Navegación pendiente:", page);
                     }} 
                 />
@@ -363,6 +380,8 @@ const MainContent = () => {
                 onNavigate={(page) => {
                     if(page === 'dashboard') setView('admin-dashboard');
                     else if(page === 'categories') setView('admin-categories');
+                    else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'customers') setView('admin-customers');
                     else if(page === 'products') setView('admin-products'); // Quedarse aquí
                     else setView(page);
                 }}
@@ -380,6 +399,8 @@ const MainContent = () => {
                 onNavigate={(page) => {
                     if(page === 'dashboard') setView('admin-dashboard');
                     else if(page === 'products') setView('admin-products');
+                    else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'customers') setView('admin-customers');
                     else if(page === 'categories') setView('admin-categories'); // Quedarse aquí
                     else setView(page);
                 }}
@@ -387,6 +408,45 @@ const MainContent = () => {
                 <AdminCategories onBack={() => setView('admin-dashboard')} />
             </AdminLayout>
         );
+    } else if (view === 'admin-orders' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+         currentView = (
+             <AdminLayout 
+                user={currentUser} 
+                activeTab="orders"
+                onGoToClientView={() => setView('home')} 
+                onLogout={handleLogout}
+                onNavigate={(page) => {
+                    if(page === 'dashboard') setView('admin-dashboard');
+                    else if(page === 'products') setView('admin-products');
+                    else if(page === 'categories') setView('admin-categories');
+                    else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'orders') setView('admin-orders'); // Quedarse aquí
+                    else setView(page);
+                }}
+            >
+                <AdminOrders />
+            </AdminLayout>
+        );
+    } else if (view === 'admin-customers' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+         currentView = (
+             <AdminLayout 
+                user={currentUser} 
+                activeTab="customers"
+                onGoToClientView={() => setView('home')} 
+                onLogout={handleLogout}
+                onNavigate={(page) => {
+                    if(page === 'dashboard') setView('admin-dashboard');
+                    else if(page === 'products') setView('admin-products');
+                    else if(page === 'categories') setView('admin-categories');
+                    else if(page === 'orders') setView('admin-orders'); // Quedarse aquí
+                    else if(page === 'customers') setView('admin-customers'); 
+                    else setView(page);
+                }}
+            >
+                <AdminCustomers />
+            </AdminLayout>
+        );
+
     } else if (view === 'checkout') {
         currentView = <CheckoutPage 
             onBack={() => navigateTo('home')} 

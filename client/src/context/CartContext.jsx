@@ -50,13 +50,16 @@ export const CartProvider = ({ children }) => {
         setCartItems(prev => prev.filter(item => item.id !== id));
     };
 
+    // 6. Función: Limpiar Carrito
+    const clearCart = () => setCartItems([]);
+
     // Cálculos automáticos
     const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
     const cartTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
     return (
         <CartContext.Provider value={{ 
-            cartItems, addToCart, removeFromCart, updateQuantity, 
+            cartItems, addToCart, removeFromCart, updateQuantity, clearCart,
             totalItems, cartTotal, isCartOpen, setIsCartOpen 
         }}>
             {children}
