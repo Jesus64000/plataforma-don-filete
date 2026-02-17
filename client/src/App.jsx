@@ -6,7 +6,9 @@ import {
     FaSearch, FaUser, FaShoppingBag, FaDrumstickBite, FaHamburger, FaBacon, FaSignOutAlt, 
     FaUserShield, FaLeaf, FaFish, FaFire, FaWineBottle, FaGlassCheers, FaCheese, FaPepperHot, 
     FaUtensils, FaCarrot, FaLemon, FaAppleAlt, FaBeer, FaCocktail, FaPizzaSlice, 
-    FaIceCream, FaCoffee, FaBreadSlice, FaEgg, FaHotdog, FaSnowflake
+    FaIceCream, FaCoffee, FaBreadSlice, FaEgg, FaHotdog, FaSnowflake, 
+    FaPlayCircle, FaMapMarkerAlt, FaPhone, FaEnvelope, 
+    FaFacebook, FaInstagram, FaTiktok // Added Brand Icons
 } from 'react-icons/fa';
 import { 
     GiMeat, GiSteak, GiChickenOven, GiSausage, GiBarbecue, GiBroccoli, GiCow, GiPig, 
@@ -36,7 +38,7 @@ import logo from './assets/LOGO_DON_FILETE.png';
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
 
 // 1. Navbar actualizado: Recibe onUserClick
-const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) => {
+const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout, config }) => {
     const { totalItems, cartTotal, setIsCartOpen } = useCart();
     
     return (
@@ -44,7 +46,11 @@ const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) =>
             <div className='container mx-auto px-4 md:px-6 py-3 flex justify-between items-center'>
                 {/* Logo y Ubicación */}
                 <div className='flex items-center gap-3 cursor-pointer select-none' onClick={() => onNavigate('home')}>
-                    <img src={logo} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
+                    {config?.logo_url ? (
+                        <img src={config.logo_url} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                        <img src={logo} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
+                    )}
                     <div className="hidden sm:block border-l border-brand-brown-light/30 pl-3">
                         <span className='text-brand-gray text-[10px] font-bold tracking-[0.2em] block uppercase'>La mejor carne</span>
                         <span className='text-brand-orange text-[10px] font-bold tracking-widest block uppercase'>Cabimas, Zulia</span>
@@ -108,40 +114,69 @@ const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) =>
 };
 
 // ... (HeroSection, CategoriesSection, Footer se mantienen IGUAL que antes)
-const HeroSection = ({ onCtaClick, config }) => (
-    <section className='relative h-[600px] flex items-center justify-start pt-20'>
-        <div className='absolute inset-0 bg-gradient-to-r from-brand-brown-dark via-brand-brown-dark/80 to-transparent z-10'></div>
-        <img 
-            src={config?.hero_image_url || 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop'} 
-            alt='Carne a la parrilla'
-            className='absolute inset-0 w-full h-full object-cover opacity-90'
-        />
-        <div className='container mx-auto px-4 md:px-6 relative z-20 max-w-2xl'>
-            {config?.hero_badge && (
-                <span className='inline-block bg-brand-orange/20 text-brand-orange text-sm font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-4 backdrop-blur-sm border border-brand-orange/30'>
-                    {config.hero_badge}
-                </span>
-            )}
-            <h2 className='text-5xl md:text-7xl font-display font-extrabold mb-6 leading-tight text-white drop-shadow-lg'>
-                {config?.hero_title} <br/>
-                <span className='text-transparent bg-clip-text bg-gradient-to-r from-brand-orange to-orange-400'>
-                    {config?.hero_subtitle}
-                </span>
-            </h2>
-            <p className='text-brand-gray text-lg mb-8 leading-relaxed max-w-xl'>
-                {config?.hero_description}
-            </p>
-            <div className='flex gap-4'>
-                <button 
-                    onClick={onCtaClick} 
-                    className='px-8 py-4 rounded-full font-bold text-lg transition-all flex items-center gap-2 shadow-xl bg-brand-orange text-white hover:bg-orange-600 hover:scale-105 shadow-orange-500/30'
+const HeroSection = ({ onCtaClick, config }) => {
+    // Definimos clases para tamaños dinámicos
+    const getSizeClass = (size) => {
+        const sizes = { 
+            'xs': 'text-xs',
+            'sm': 'text-sm',
+            'md': 'text-base',
+            'lg': 'text-lg',
+            'xl': 'text-xl',
+            '2xl': 'text-2xl', 
+            '3xl': 'text-3xl md:text-4xl', 
+            '4xl': 'text-4xl md:text-5xl',
+            '5xl': 'text-5xl md:text-7xl', 
+            '6xl': 'text-6xl md:text-7xl',
+            '7xl': 'text-6xl md:text-8xl', 
+        };
+        return sizes[size] || sizes['5xl']; // Fallback seguro
+    };
+
+    return (
+        <section className='relative h-[600px] flex items-center justify-start pt-20'>
+            <div className='absolute inset-0 bg-gradient-to-r from-brand-brown-dark via-brand-brown-dark/80 to-transparent z-10'></div>
+            <img 
+                src={config?.hero_image_url || 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop'} 
+                alt='Carne a la parrilla'
+                className='absolute inset-0 w-full h-full object-cover opacity-90'
+            />
+            <div className='container mx-auto px-4 md:px-6 relative z-20 max-w-2xl'>
+                {config?.hero_badge && (
+                    <span 
+                        className={`inline-block bg-brand-orange/20 font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-4 backdrop-blur-sm border border-brand-orange/30 ${getSizeClass(config?.hero_badge_size || 'sm')}`}
+                        style={{ color: config?.hero_badge_color || '#ff7043' }}
+                    >
+                        {config.hero_badge}
+                    </span>
+                )}
+                
+                <h2 
+                    className={`font-display font-extrabold mb-6 leading-tight drop-shadow-lg ${getSizeClass(config?.hero_title_size || '5xl')}`}
+                    style={{ color: config?.hero_title_color || '#FFFFFF' }}
                 >
-                    <FaShoppingBag /> ORDENAR AHORA
-                </button>
+                    {config?.hero_title || 'La Mejor Carne de Cabimas'}
+                </h2>
+
+                <p 
+                    className={`mb-8 leading-relaxed max-w-xl ${getSizeClass(config?.hero_subtitle_size || 'xl')}`}
+                    style={{ color: config?.hero_subtitle_color || '#9ca3af' }} // brand-gray fallback
+                >
+                    {config?.hero_subtitle || config?.hero_description}
+                </p>
+
+                <div className='flex gap-4'>
+                    <button 
+                        onClick={onCtaClick} 
+                        className='px-8 py-4 rounded-full font-bold text-lg transition-all flex items-center gap-2 shadow-xl bg-brand-orange text-white hover:bg-orange-600 hover:scale-105 shadow-orange-500/30'
+                    >
+                        <FaShoppingBag /> ORDENAR AHORA
+                    </button>
+                </div>
             </div>
-        </div>
-    </section>
-);
+        </section>
+    );
+};
 
 const CategoriesSection = ({ categories = [], onCategoryClick }) => {
     // Helper para asignar íconos según el nombre (FALLBACK)
@@ -247,17 +282,67 @@ const CategoriesSection = ({ categories = [], onCategoryClick }) => {
     );
 };
 
-const Footer = () => (
-    <footer className='bg-brand-brown-dark border-t border-brand-brown-light/20 py-12 mt-12'>
-        <div className='container mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-brand-gray text-sm'>
-            <div className="text-center md:text-left">
-                <h3 className='text-white font-display text-xl mb-4'>DON FILETE</h3>
-                <p>Tu carnicería de confianza.</p>
+const Footer = ({ config }) => (
+    <footer className='bg-brand-brown-dark border-t border-brand-brown-light/20 py-12 mt-12 text-sm'>
+        <div className='container mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-8'>
+            {/* Columna 1: Info Básica */}
+            <div className="text-center md:text-left space-y-4">
+                <h3 className='text-white font-display text-2xl font-bold'>DON FILETE</h3>
+                <p className="text-brand-gray max-w-xs mx-auto md:mx-0">
+                    {config?.hero_description ? config.hero_description.substring(0, 100) + '...' : 'Tu carnicería de confianza. Calidad y frescura garantizada.'}
+                </p>
+                
+                {/* Redes Sociales (Opcionales) */}
+                <div className="flex gap-4 justify-center md:justify-start text-brand-orange text-xl">
+                    {config?.social_facebook && (
+                        <a href={config.social_facebook} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaFacebook /></a>
+                    )}
+                    {config?.social_instagram && (
+                        <a href={config.social_instagram} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaInstagram /></a>
+                    )}
+                    {config?.social_tiktok && (
+                        <a href={config.social_tiktok} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaTiktok /></a>
+                    )}
+                </div>
             </div>
-            {/* ... resto del footer ... */}
+
+            {/* Columna 2: Enlaces Rápidos */}
+            <div className="text-center space-y-2">
+                <h4 className="text-white font-bold mb-4 uppercase tracking-widest">Enlaces</h4>
+                <p className="hover:text-brand-orange cursor-pointer transition-colors">Catálogo</p>
+                <p className="hover:text-brand-orange cursor-pointer transition-colors">Mis Pedidos</p>
+                <p className="hover:text-brand-orange cursor-pointer transition-colors">Términos y Condiciones</p>
+            </div>
+
+            {/* Columna 3: Contacto (Opcional) */}
+            <div className="text-center md:text-right space-y-3">
+                <h4 className="text-white font-bold mb-4 uppercase tracking-widest">Contacto</h4>
+                
+                {config?.store_address && (
+                    <div className="flex flex-col items-center md:items-end gap-1 text-brand-gray">
+                        <span className="font-bold text-brand-orange flex items-center gap-2"><FaMapMarkerAlt /> Dirección</span>
+                        <span>{config.store_address}</span>
+                    </div>
+                )}
+
+                {config?.store_phone && (
+                    <div className="flex flex-col items-center md:items-end gap-1 text-brand-gray">
+                        <span className="font-bold text-brand-orange flex items-center gap-2"><FaPhone /> Teléfono</span>
+                        <span>{config.store_phone}</span>
+                    </div>
+                )}
+
+                {config?.store_email && (
+                    <div className="flex flex-col items-center md:items-end gap-1 text-brand-gray">
+                        <span className="font-bold text-brand-orange flex items-center gap-2"><FaEnvelope /> Email</span>
+                        <span>{config.store_email}</span>
+                    </div>
+                )}
+            </div>
         </div>
-        <div className='text-center mt-12 pt-6 border-t border-brand-brown-light/10'>
-            <p>© 2026 Don Filete C.A.</p>
+        
+        <div className='text-center mt-12 pt-6 border-t border-brand-brown-light/10 text-brand-gray text-xs'>
+            <p>© {new Date().getFullYear()} Don Filete C.A. Todos los derechos reservados.</p>
         </div>
     </footer>
 );
@@ -265,6 +350,16 @@ const Footer = () => (
 
 // 2. MainContent con Lógica de Roles
 const MainContent = () => {
+    // Helper para tamaños dinámicos (Duplicated for access)
+    const getSizeClass = (size) => {
+        const sizes = { 
+            'xs': 'text-xs', 'sm': 'text-sm', 'md': 'text-base', 'lg': 'text-lg', 'xl': 'text-xl',
+            '2xl': 'text-2xl', '3xl': 'text-3xl md:text-4xl', '4xl': 'text-4xl md:text-5xl',
+            '5xl': 'text-5xl md:text-7xl', '6xl': 'text-6xl md:text-7xl', '7xl': 'text-6xl md:text-8xl', 
+        };
+        return sizes[size] || sizes['3xl']; 
+    };
+
     const [view, setView] = useState('home'); 
     const [currentUser, setCurrentUser] = useState(null); // Usuario logueado (Admin o Cliente)
     
@@ -493,7 +588,10 @@ const MainContent = () => {
     } else if (view === 'checkout') {
         currentView = <CheckoutPage 
             onBack={() => navigateTo('home')} 
-            onSuccess={(orderData) => navigateTo('success', orderData)}
+            onSuccess={(orderData) => {
+                // Navegar a éxito pasando los datos del pedido
+                navigateTo('success', orderData);
+            }}
             config={storeConfig}
         />;
     } else if (view === 'success') {
@@ -550,14 +648,39 @@ const MainContent = () => {
                     )}
                 </section>
                 
-                <section className='bg-brand-brown py-16'>
-                     <div className='container mx-auto px-4 md:px-6 text-center'>
-                        <h3 className='text-3xl font-display font-bold mb-4'>¿Buscas Combos Parrilleros?</h3>
-                        <p className='text-brand-gray mb-8'>Tenemos los mejores paquetes para tu fin de semana.</p>
-                        <button onClick={() => navigateTo('catalog')} className='bg-brand-brown-dark border-2 border-brand-orange text-brand-orange px-8 py-3 rounded-full font-bold hover:bg-brand-orange hover:text-white transition-colors'>
-                            Explorar Combos
-                        </button>
-                     </div>
+                {/* --- BANNER PROMOCIONAL DINÁMICO --- */}
+                <section className="py-16 container mx-auto px-4">
+                    <div className="relative rounded-3xl overflow-hidden shadow-2xl h-80 flex items-center justify-center text-center">
+                        
+                        {/* Fondo: Imagen o Color Solido si no hay imagen */}
+                        {storeConfig?.promo_image_url ? (
+                            <img src={storeConfig.promo_image_url} alt="Promo" className="absolute inset-0 w-full h-full object-cover brightness-50" />
+                        ) : (
+                            <div className="absolute inset-0 bg-gradient-to-r from-brand-orange to-red-900"></div>
+                        )}
+                        
+                        <div className="relative z-10 px-6 max-w-2xl">
+                            <h2 
+                                className={`font-display font-bold mb-4 drop-shadow-lg ${getSizeClass(storeConfig?.promo_title_size || '3xl')}`}
+                                style={{ color: storeConfig?.promo_title_color || '#FFFFFF' }}
+                            >
+                                {storeConfig?.promo_title || "¿Buscas Combos Parrilleros?"}
+                            </h2>
+                            <p 
+                                className={`mb-8 drop-shadow-md ${getSizeClass(storeConfig?.promo_subtitle_size || 'lg')}`}
+                                style={{ color: storeConfig?.promo_subtitle_color || '#e5e7eb' }}
+                            >
+                                {storeConfig?.promo_subtitle || "Tenemos los mejores paquetes para tu fin de semana."}
+                            </p>
+                            
+                            <button 
+                                onClick={() => navigateTo('catalog', storeConfig?.promo_category_id || 2)}
+                                className="bg-white text-brand-brown-dark hover:bg-brand-brown hover:text-white px-8 py-3 rounded-full font-bold uppercase tracking-widest transition-all shadow-lg transform hover:scale-105"
+                            >
+                                Ver Productos
+                            </button>
+                        </div>
+                    </div>
                 </section>
             </main>
         );
@@ -584,6 +707,7 @@ const MainContent = () => {
                     }}
                     currentUser={currentUser}
                     onLogout={handleLogout}
+                    config={storeConfig}
                 />
             )}
             
@@ -606,7 +730,7 @@ const MainContent = () => {
 
             {currentView}
 
-            {view !== 'admin-dashboard' && view !== 'login' && view !== 'register' && <Footer />}
+            {view !== 'admin-dashboard' && view !== 'login' && view !== 'register' && <Footer config={storeConfig} />}
         </div>
     );
 };

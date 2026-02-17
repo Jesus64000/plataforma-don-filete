@@ -3,7 +3,7 @@ import { useCart } from '../../context/CartContext';
 import { FaWhatsapp, FaStore, FaMotorcycle, FaArrowLeft, FaSpinner, FaCheck, FaUser, FaPhone } from 'react-icons/fa';
 import { api } from '../../services/api'; // Conexión al Backend
 
-export const CheckoutPage = ({ onBack, onSuccess }) => {
+export const CheckoutPage = ({ onBack, onSuccess, config }) => {
     const { cartItems: cart, cartTotal, clearCart } = useCart();
     
     // Estados

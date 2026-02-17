@@ -4,14 +4,20 @@ const configController = require('../controllers/configController');
 const multer = require('multer');
 const path = require('path');
 
-// Configuración de subida de imágenes (Igual que productos)
+// Configuración de subida de imágenes
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, 'uploads/'),
-    filename: (req, file, cb) => cb(null, 'hero_' + Date.now() + path.extname(file.originalname))
+    filename: (req, file, cb) => cb(null, 'config_' + Date.now() + path.extname(file.originalname))
 });
 const upload = multer({ storage });
 
 router.get('/', configController.getConfig);
-router.put('/', upload.single('image'), configController.updateConfig); // Recibe 'image' si cambian el banner
+
+// AHORA ACEPTAMOS 3 CAMPOS DE ARCHIVOS: 'hero_image', 'promo_image', 'logo'
+router.put('/', upload.fields([
+    { name: 'hero_image', maxCount: 1 }, 
+    { name: 'promo_image', maxCount: 1 },
+    { name: 'logo', maxCount: 1 }
+]), configController.updateConfig);
 
 module.exports = router;

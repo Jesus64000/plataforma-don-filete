@@ -14,9 +14,18 @@ export const CatalogPage = ({ onProductClick, initialSearch = '', initialCategor
     const [selectedCategory, setSelectedCategory] = useState(initialCategory); 
     const [searchTerm, setSearchTerm] = useState(initialSearch); // Buscador interno
 
-    // Actualizar categoría si cambia desde props
+    // Actualizar categoría si cambia desde props O URL
     useEffect(() => {
-        setSelectedCategory(initialCategory);
+        // 1. Prioridad: Props (Navegación interna)
+        if (initialCategory !== 0) {
+            setSelectedCategory(initialCategory);
+        } else {
+            // 2. Fallback: URL (Link directo)
+            // Si initialCategory es 0, miramos si hay algo en la URL
+            const params = new URLSearchParams(window.location.search);
+            const urlCat = params.get('category');
+            if (urlCat) setSelectedCategory(Number(urlCat));
+        }
     }, [initialCategory]);
 
     // Cargar productos

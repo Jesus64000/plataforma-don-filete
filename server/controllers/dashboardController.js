@@ -67,18 +67,20 @@ exports.getDashboardStats = async (req, res) => {
         // 4. LISTA DE ATENCIÓN INMEDIATA (Activos)
         // Traemos PENDING y CONFIRMED. En cuanto sean DELIVERED o CANCELLED, desaparecen de aquí.
         const [activeOrders] = await pool.query(
-            `SELECT id, order_code, receiver_name, delivery_method, status, total_amount, created_at 
-             FROM orders 
-             WHERE status IN ('PENDING', 'CONFIRMED') 
-             ORDER BY created_at ASC` 
+            `SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
+             FROM orders o
+             LEFT JOIN users u ON o.user_id = u.id
+             WHERE o.status IN ('PENDING', 'CONFIRMED') 
+             ORDER BY o.created_at ASC` 
         );
 
         // 5. LISTA HISTORIAL RECIENTE (Bitácora Global)
         // Los últimos 5 pedidos cualquiera sea su estado
         const [recentOrders] = await pool.query(
-            `SELECT id, order_code, receiver_name, status, total_amount, created_at 
-             FROM orders 
-             ORDER BY created_at DESC LIMIT 5`
+            `SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
+             FROM orders o
+             LEFT JOIN users u ON o.user_id = u.id
+             ORDER BY o.created_at DESC LIMIT 5`
         );
 
         res.json({

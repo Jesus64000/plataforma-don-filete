@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint } from 'react-icons/fa';
+import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint, FaUser, FaPhone, FaEnvelope } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 
 export const AdminOrders = () => {
@@ -16,31 +16,43 @@ export const AdminOrders = () => {
         date: ''
     });
 
-    const fetchOrders = async () => {
-        setLoading(true);
+    const fetchOrders = async (silent = false) => {
+        if (!silent) setLoading(true);
         try {
             // Construir query params
-            const params = new URLSearchParams();
-            if (filters.status) params.append('status', filters.status);
-            if (filters.search) params.append('search', filters.search);
-            if (filters.date) params.append('date', filters.date);
+            const params = new URLSearchParams(filters); 
+            // Nota: URLSearchParams constructor acepta objeto directo si valores son strings
+            // Pero filters tiene propiedades que coinciden.
+            // Mejor mantener la logica explicita o asegurar que `filters` es compatible.
+            // Para mantener compatibilidad con el código anterior, usare la logica explicita o el objeto filters directo si funciona.
+            // El codigo anterior construia params manualmente.
+            
+            const queryParams = new URLSearchParams();
+            if (filters.status) queryParams.append('status', filters.status);
+            if (filters.search) queryParams.append('search', filters.search);
+            if (filters.date) queryParams.append('date', filters.date);
 
-            const res = await api.get('/orders', { params });
+            const res = await api.get('/orders', { params: queryParams });
             setOrders(res.data);
         } catch (err) { 
             console.error(err); 
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
 
     // Debounce para búsqueda o efecto al cambiar filtros
     useEffect(() => { 
-        const timeout = setTimeout(() => {
-            fetchOrders(); 
-        }, 500);
-        return () => clearTimeout(timeout);
-    }, [filters]);
+        // 1. Carga inicial o cambio de filtros
+        fetchOrders();
+
+        // 2. Polling (Actualización automática cada 5 segundos)
+        const interval = setInterval(() => {
+            fetchOrders(true); // true = silent reload (sin spinner)
+        }, 5000);
+
+        return () => clearInterval(interval);
+    }, [filters]); // Se reinicia el intervalo si cambian los filtros (correcto comportamiento)
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
@@ -264,18 +276,115 @@ export const AdminOrders = () => {
                             <FaPrint /> Imprimir Ticket (80mm)
                         </button>
 
-                        <div className="bg-brand-brown-dark/50 p-4 rounded-xl mb-6 space-y-2 text-sm border border-brand-brown-light/10">
-                            <p className="flex items-center gap-2 text-brand-gray"><FaCheckCircle className="text-brand-orange"/> <span className="text-white">{selectedOrder.receiver_name}</span></p>
-                            <p className="flex items-center gap-2 text-brand-gray"><FaCheckCircle className="text-brand-orange"/> <span className="text-white">{selectedOrder.receiver_ci || 'N/A'}</span></p>
-                            {selectedOrder.delivery_method === 'DELIVERY' && (
-                                <div className="mt-2 pt-2 border-t border-brand-brown-light/10">
-                                    <p className="flex items-start gap-2 text-brand-gray">
-                                        <FaMapMarkerAlt className="text-brand-orange mt-1 shrink-0"/> 
-                                        <span className="text-white italic">{selectedOrder.delivery_address}</span>
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                        {/* LÓGICA DE VISUALIZACIÓN INTELIGENTE (Smart UI) */}
+                        {(() => {
+                            // Normalizar nombres para comparación
+                            // Ajuste: en AdminOrders viene como full_name, en Dashboard era buyer_name
+                            const buyerName = selectedOrder.full_name ? selectedOrder.full_name.trim().toLowerCase() : '';
+                            const receiverName = selectedOrder.receiver_name ? selectedOrder.receiver_name.trim().toLowerCase() : '';
+                            const isSamePerson = buyerName === receiverName;
+
+                            return (
+                                <>
+                                    {/* CASO 1: SON LA MISMA PERSONA (Vista Simplificada) */}
+                                    {isSamePerson ? (
+                                        <div className="bg-brand-brown-dark/30 p-4 rounded-xl mb-6 space-y-3 text-sm border border-brand-brown-light/10">
+                                            <h4 className="text-xs font-bold text-brand-orange uppercase tracking-wider mb-2 flex items-center gap-2">
+                                                <FaUser /> Cliente y Destinatario
+                                            </h4>
+                                            <p className="flex items-center gap-3 text-brand-gray">
+                                                <span className="w-6 text-center text-brand-orange"><FaUser/></span> 
+                                                <span className="text-white font-bold">{selectedOrder.receiver_name}</span>
+                                            </p>
+                                            <p className="flex items-center gap-3 text-brand-gray">
+                                                <span className="w-6 text-center text-brand-orange"><FaEnvelope/></span> 
+                                                <span className="text-gray-300">{selectedOrder.email || 'No registrado'}</span>
+                                            </p>
+                                            
+                                            {/* Sección de Teléfonos Unificados */}
+                                            <div className="pt-2 mt-2 border-t border-brand-brown-light/10">
+                                                <p className="flex items-center gap-3 text-brand-gray mb-1">
+                                                    <span className="w-6 text-center text-brand-orange"><FaPhone/></span> 
+                                                    <span className="text-gray-300">Contacto:</span>
+                                                </p>
+                                                <div className="pl-9 space-y-1">
+                                                    {selectedOrder.buyer_phone && (
+                                                        <div className="flex items-center justify-between bg-brand-brown-light/5 p-2 rounded">
+                                                            <span className="text-white">{selectedOrder.buyer_phone} (Cuenta)</span>
+                                                            <a href={`https://wa.me/${selectedOrder.buyer_phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="text-green-500 hover:text-green-400">
+                                                                <FaWhatsapp size={16}/>
+                                                            </a>
+                                                        </div>
+                                                    )}
+                                                    {selectedOrder.receiver_phone && selectedOrder.receiver_phone !== selectedOrder.buyer_phone && (
+                                                        <div className="flex items-center justify-between bg-brand-brown-light/5 p-2 rounded">
+                                                            <span className="text-white">{selectedOrder.receiver_phone} (Entrega)</span>
+                                                            <a href={`https://wa.me/${selectedOrder.receiver_phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="text-green-500 hover:text-green-400">
+                                                                <FaWhatsapp size={16}/>
+                                                            </a>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {selectedOrder.delivery_method === 'DELIVERY' && (
+                                                <div className="mt-2 pt-2 border-t border-brand-brown-light/10">
+                                                    <p className="flex items-start gap-3 text-brand-gray">
+                                                        <span className="w-6 text-center text-brand-orange mt-1"><FaMapMarkerAlt/></span> 
+                                                        <span className="text-white italic">{selectedOrder.delivery_address}</span>
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        /* CASO 2: SON DIFERENTES (Vista Separada) */
+                                        <div className="space-y-4 mb-6">
+                                            {/* Bloque Comprador */}
+                                            <div className="bg-brand-brown-dark/30 p-4 rounded-xl text-sm border border-brand-brown-light/10">
+                                                <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                                    <FaUser /> Datos del Comprador
+                                                </h4>
+                                                <p className="text-white font-bold mb-1">{selectedOrder.full_name || 'Desconocido'}</p>
+                                                <p className="text-gray-400 text-xs mb-2">{selectedOrder.email}</p>
+                                                {selectedOrder.buyer_phone && (
+                                                    <div className="flex items-center justify-between bg-brand-brown-light/5 p-2 rounded mt-2">
+                                                        <span className="text-gray-300 text-xs">{selectedOrder.buyer_phone}</span>
+                                                        <a href={`https://wa.me/${selectedOrder.buyer_phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="text-green-500 hover:text-green-400">
+                                                            <FaWhatsapp size={14}/>
+                                                        </a>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Bloque Receptor / Entrega */}
+                                            <div className="bg-brand-brown-dark/30 p-4 rounded-xl text-sm border border-brand-brown-light/10">
+                                                <h4 className="text-xs font-bold text-brand-orange uppercase tracking-wider mb-2 flex items-center gap-2">
+                                                    <FaMotorcycle /> Datos de Entrega
+                                                </h4>
+                                                <p className="text-white font-bold mb-1">{selectedOrder.receiver_name}</p>
+                                                {selectedOrder.receiver_ci && <p className="text-gray-400 text-xs mb-2">CI: {selectedOrder.receiver_ci}</p>}
+                                                
+                                                {selectedOrder.receiver_phone && (
+                                                    <div className="flex items-center justify-between bg-brand-brown-light/5 p-2 rounded mt-2 mb-2">
+                                                        <span className="text-gray-300 text-xs">{selectedOrder.receiver_phone}</span>
+                                                        <a href={`https://wa.me/${selectedOrder.receiver_phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="text-green-500 hover:text-green-400">
+                                                            <FaWhatsapp size={14}/>
+                                                        </a>
+                                                    </div>
+                                                )}
+
+                                                {selectedOrder.delivery_method === 'DELIVERY' && (
+                                                    <div className="mt-2 pt-2 border-t border-brand-brown-light/10 flex items-start gap-2">
+                                                        <FaMapMarkerAlt className="text-brand-orange mt-1 shrink-0"/>
+                                                        <span className="text-white italic text-xs">{selectedOrder.delivery_address}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            );
+                        })()}
 
                         <div className="space-y-3 mb-6 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                             {orderItems.length === 0 ? <p className="text-xs text-center p-4">Cargando...</p> : 

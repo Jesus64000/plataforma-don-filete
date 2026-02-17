@@ -23,8 +23,35 @@ exports.getConfig = async (req, res) => {
         } catch (e) {}
 
         try {
+            await pool.query("ALTER TABLE store_config ADD COLUMN address TEXT;");
+        } catch (e) {}
+
+        try {
+            await pool.query("ALTER TABLE store_config ADD COLUMN store_phone VARCHAR(50);");
+        } catch (e) {}
+
+        try {
+             await pool.query("ALTER TABLE store_config ADD COLUMN store_email VARCHAR(100);");
+        } catch (e) {}
+
+        try {
+             await pool.query("ALTER TABLE store_config ADD COLUMN social_tiktok VARCHAR(255);");
+        } catch (e) {}
+
+        try {
             await pool.query("ALTER TABLE store_config ADD COLUMN hero_badge VARCHAR(255);");
         } catch (e) {}
+
+        // New Customization Columns
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_subtitle_size VARCHAR(50) DEFAULT 'xl';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_subtitle_color VARCHAR(50) DEFAULT '#9ca3af';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_badge_size VARCHAR(50) DEFAULT 'sm';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_badge_color VARCHAR(50) DEFAULT '#ff7043';"); } catch (e) {}
+        
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_title_size VARCHAR(50) DEFAULT '3xl';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_title_color VARCHAR(50) DEFAULT '#FFFFFF';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_subtitle_size VARCHAR(50) DEFAULT 'lg';"); } catch (e) {}
+        try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_subtitle_color VARCHAR(50) DEFAULT '#e5e7eb';"); } catch (e) {}
 
         // Verificar si existe el registro con ID 1
         const [rows] = await pool.query('SELECT * FROM store_config WHERE id = 1');
@@ -49,7 +76,13 @@ exports.getConfig = async (req, res) => {
             return res.json(defaultConfig);
         }
 
-        res.json(rows[0]);
+        // Map database columns to frontend expected props
+        const config = {
+            ...rows[0],
+            store_address: rows[0].address, // Fix address mapping
+        };
+
+        res.json(config);
     } catch (error) {
         console.error("Error en getConfig:", error);
         res.status(500).json({ error: error.message });
@@ -58,25 +91,83 @@ exports.getConfig = async (req, res) => {
 
 // 2. ACTUALIZAR CONFIGURACIÓN (Admin)
 exports.updateConfig = async (req, res) => {
-    const { is_open, hero_title, hero_subtitle, hero_badge, hero_description, whatsapp_number } = req.body;
+    // Asegurar columnas antes de update (Safety check)
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_subtitle_size VARCHAR(50) DEFAULT 'xl';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_subtitle_color VARCHAR(50) DEFAULT '#9ca3af';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_badge_size VARCHAR(50) DEFAULT 'sm';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN hero_badge_color VARCHAR(50) DEFAULT '#ff7043';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_title_size VARCHAR(50) DEFAULT '3xl';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_title_color VARCHAR(50) DEFAULT '#FFFFFF';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_subtitle_size VARCHAR(50) DEFAULT 'lg';"); } catch (e) {}
+    try { await pool.query("ALTER TABLE store_config ADD COLUMN promo_subtitle_color VARCHAR(50) DEFAULT '#e5e7eb';"); } catch (e) {}
+
+    // Recibimos todos los campos de texto
+    const { 
+        is_open, hero_title, hero_subtitle, hero_badge, hero_description, whatsapp_number, 
+        promo_title, promo_subtitle, promo_category_id,
+        // Nuevos campos de identidad
+        hero_title_size, hero_title_color, 
+        social_facebook, social_instagram, social_tiktok,
+        store_address, store_phone, store_email
+    } = req.body;
     
-    // Si suben una nueva foto de portada
-    const image_url = req.file ? `http://localhost:3001/uploads/${req.file.filename}` : undefined;
+    // Procesar imágenes (Multer las pone en req.files)
+    // req.files es un objeto: { hero_image: [file], promo_image: [file], logo: [file] }
+    const heroFile = (req.files['hero_image'] && req.files['hero_image'][0]) || null;
+    const promoFile = (req.files['promo_image'] && req.files['promo_image'][0]) || null;
+    const logoFile = (req.files['logo'] && req.files['logo'][0]) || null;
+
+    const hero_url = heroFile ? `http://localhost:3001/uploads/${heroFile.filename}` : undefined;
+    const promo_url = promoFile ? `http://localhost:3001/uploads/${promoFile.filename}` : undefined;
+    const logo_url = logoFile ? `http://localhost:3001/uploads/${logoFile.filename}` : undefined;
 
     try {
-        let query = 'UPDATE store_config SET is_open=?, hero_title=?, hero_subtitle=?, hero_badge=?, hero_description=?, whatsapp_number=?';
-        let params = [is_open, hero_title, hero_subtitle, hero_badge || null, hero_description || null, whatsapp_number];
+        // Construimos la query dinámica
+        let query = `UPDATE store_config SET 
+            is_open=?, hero_title=?, hero_subtitle=?, hero_badge=?, hero_description=?, whatsapp_number=?, 
+            promo_title=?, promo_subtitle=?, promo_category_id=?,
+            hero_title_size=?, hero_title_color=?, facebook_url=?, instagram_url=?, 
+            address=?, store_phone=?, store_email=?, social_tiktok=?,
+            hero_subtitle_size=?, hero_subtitle_color=?,
+            hero_badge_size=?, hero_badge_color=?,
+            promo_title_size=?, promo_title_color=?,
+            promo_subtitle_size=?, promo_subtitle_color=?`;
+        
+        let params = [
+            is_open, hero_title, hero_subtitle, hero_badge || null, hero_description || null, whatsapp_number, 
+            promo_title, promo_subtitle, promo_category_id,
+            hero_title_size || '5xl', hero_title_color || '#FFFFFF', 
+            social_facebook, social_instagram, 
+            store_address, store_phone, store_email, social_tiktok,
 
-        if (image_url) {
+            // Params nuevos
+            req.body.hero_subtitle_size || 'xl', req.body.hero_subtitle_color || '#9ca3af',
+            req.body.hero_badge_size || 'sm', req.body.hero_badge_color || '#ff7043',
+            req.body.promo_title_size || '3xl', req.body.promo_title_color || '#FFFFFF',
+            req.body.promo_subtitle_size || 'lg', req.body.promo_subtitle_color || '#e5e7eb'
+        ];
+
+        if (hero_url) {
             query += ', hero_image_url=?';
-            params.push(image_url);
+            params.push(hero_url);
+        }
+        if (promo_url) {
+            query += ', promo_image_url=?';
+            params.push(promo_url);
+        }
+        if (logo_url) {
+            query += ', logo_url=?';
+            params.push(logo_url);
         }
 
         query += ' WHERE id=1';
 
         await pool.query(query, params);
+        
+        // Devolvemos la configuración actualizada
+        const [updatedConfig] = await pool.query('SELECT * FROM store_config WHERE id=1');
+        res.json({ message: 'Configuración actualizada 🏪', config: updatedConfig[0] });
 
-        res.json({ message: 'Tienda actualizada 🏪', newImageUrl: image_url });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

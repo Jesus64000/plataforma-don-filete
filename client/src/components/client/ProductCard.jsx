@@ -1,53 +1,61 @@
 // client/src/components/client/ProductCard.jsx
 import React from 'react';
-import { FaShoppingCart } from 'react-icons/fa';
+import { useCart } from '../../context/CartContext';
+import { FaCartPlus, FaBan } from 'react-icons/fa'; // Icono de prohibido
 
-export const ProductCard = ({ product, onAdd }) => {
-    // Badges según tus reglas
-    const isNew = product.stock_status === 'AVAILABLE'; // O lógica personalizada
+export const ProductCard = ({ product }) => {
+    const { addToCart } = useCart();
     
+    // Verificamos si está agotado
+    const isOutOfStock = product.stock_status === 'OUT_OF_STOCK';
+
     return (
-        <div className="bg-brand-brown rounded-2xl overflow-hidden hover:translate-y-[-5px] transition-all duration-300 shadow-xl group border border-brand-brown-light/30">
-            {/* Imagen + Badges */}
-            <div className="relative h-48 overflow-hidden">
+        <div className={`bg-brand-brown rounded-2xl border transition-all hover:-translate-y-1 hover:shadow-2xl flex flex-col h-full relative overflow-hidden ${isOutOfStock ? 'border-red-500/30 opacity-80' : 'border-brand-brown-light/20 hover:border-brand-orange'}`}>
+            
+            {/* OVERLAY DE AGOTADO (Capa gris encima si no hay stock) */}
+            {isOutOfStock && (
+                <div className="absolute inset-0 bg-brand-brown-dark/60 z-10 flex items-center justify-center backdrop-blur-[2px]">
+                    <span className="bg-red-600 text-white px-4 py-2 rounded-full font-bold uppercase tracking-widest text-sm shadow-xl transform -rotate-12 border-2 border-white/20">
+                        Agotado
+                    </span>
+                </div>
+            )}
+
+            {/* Imagen */}
+            <div className="aspect-square relative bg-gray-800">
                 <img 
                     src={product.image_url} 
                     alt={product.name} 
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    className={`w-full h-full object-cover transition-transform duration-500 ${isOutOfStock ? 'grayscale' : 'hover:scale-110'}`} 
                 />
-                {/* Badge de Oferta/Nuevo (Estilo pastilla naranja) */}
-                <div className="absolute top-3 left-3 flex gap-2">
-                    <span className="bg-brand-orange text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">
-                        {product.category_id === 1 ? 'RES PREMIUM' : 'OFERTA'}
-                    </span>
-                </div>
             </div>
 
-            {/* Contenido */}
-            <div className="p-5">
-                <h3 className="text-brand-white font-sans font-bold text-lg mb-1 leading-tight">
-                    {product.name}
-                </h3>
-                <p className="text-brand-gray text-xs mb-4 line-clamp-2">
-                    {product.description || "Corte grueso marmoleado + 500g"}
-                </p>
-
-                <div className="flex items-center justify-between mt-auto">
-                    <div className="flex flex-col">
-                        <span className="text-brand-gray text-xs line-through decoration-brand-orange/50">
-                            ${(product.price * 1.2).toFixed(2)}
-                        </span>
-                        <span className="text-brand-orange font-display font-bold text-xl">
-                            ${product.price}
+            {/* Info */}
+            <div className="p-4 flex flex-col flex-1">
+                <div className="flex justify-between items-start mb-2">
+                    <h3 className="font-bold text-white text-lg leading-tight line-clamp-2">{product.name}</h3>
+                </div>
+                <p className="text-brand-gray text-xs line-clamp-2 mb-4 flex-1">{product.description}</p>
+                
+                <div className="flex justify-between items-center mt-auto pt-4 border-t border-brand-brown-light/10">
+                    <div>
+                        <span className="text-xs text-brand-gray block uppercase">Precio / {product.unit_type}</span>
+                        <span className={`text-xl font-display font-bold ${isOutOfStock ? 'text-gray-500 line-through' : 'text-brand-orange'}`}>
+                            ${Number(product.price).toFixed(2)}
                         </span>
                     </div>
 
-                    {/* Botón Circular Blanco (Icono Negro) */}
+                    {/* Botón condicional */}
                     <button 
-                        onClick={onAdd}
-                        className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-brand-brown-dark hover:bg-brand-orange hover:text-white transition-colors shadow-lg shadow-black/20"
+                        onClick={() => !isOutOfStock && addToCart(product)}
+                        disabled={isOutOfStock}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors shadow-lg ${
+                            isOutOfStock 
+                            ? 'bg-gray-700 text-gray-400 cursor-not-allowed' 
+                            : 'bg-brand-orange text-white hover:bg-white hover:text-brand-orange'
+                        }`}
                     >
-                        <FaShoppingCart size={14} />
+                        {isOutOfStock ? <FaBan /> : <FaCartPlus />}
                     </button>
                 </div>
             </div>

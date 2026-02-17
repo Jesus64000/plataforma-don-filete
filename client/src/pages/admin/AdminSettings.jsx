@@ -1,6 +1,80 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaSave, FaStore, FaWhatsapp, FaImage, FaToggleOn, FaToggleOff } from 'react-icons/fa';
+import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag } from 'react-icons/fa';
+import { SketchPicker } from 'react-color';
+
+// Reusable Style Control Component
+const StyleControls = ({ label, sizeKey, colorKey, config, setConfig }) => {
+    const [showColorPicker, setShowColorPicker] = useState(false);
+
+    return (
+        <div className="bg-brand-brown-dark/50 p-4 rounded-xl border border-brand-brown-light/10 mb-4 transition-all hover:border-brand-orange/30">
+            <label className="text-xs font-bold text-white uppercase mb-3 block border-b border-brand-brown-light/10 pb-2 flex justify-between items-center">
+                {label}
+                <FaPalette className="text-brand-gray/50" />
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="w-full">
+                    <label className="text-[10px] text-brand-gray font-bold uppercase block mb-1">Tamaño</label>
+                    <select 
+                        value={config[sizeKey] || ''}
+                        onChange={(e) => setConfig({...config, [sizeKey]: e.target.value})}
+                        className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-lg p-2 text-white text-xs outline-none focus:border-brand-orange transition-colors"
+                    >
+                        <option value="xs">XS</option>
+                        <option value="sm">SM</option>
+                        <option value="md">MD (Normal)</option>
+                        <option value="lg">LG</option>
+                        <option value="xl">XL</option>
+                        <option value="2xl">2XL</option>
+                        <option value="3xl">3XL</option>
+                        <option value="4xl">4XL</option>
+                        <option value="5xl">5XL</option>
+                        <option value="6xl">6XL</option>
+                        <option value="7xl">7XL</option>
+                    </select>
+                </div>
+                <div className="w-full relative">
+                    <label className="text-[10px] text-brand-gray font-bold uppercase block mb-1">Color</label>
+                    <button 
+                        type="button"
+                        className="w-full h-9 rounded-lg border border-brand-brown-light/30 cursor-pointer flex items-center justify-center gap-2 hover:border-brand-orange transition-colors bg-brand-brown"
+                        onClick={() => setShowColorPicker(!showColorPicker)}
+                    >
+                        <div className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: config[colorKey] || '#ffffff' }}></div>
+                        <span className="text-xs font-mono text-brand-gray/80">{config[colorKey] || '#ffffff'}</span>
+                    </button>
+                    {showColorPicker && (
+                        <div className="absolute z-50 top-full right-0 mt-2 shadow-2xl rounded-lg overflow-hidden border border-brand-brown-light/20">
+                            <div className="fixed inset-0" onClick={() => setShowColorPicker(false)}></div>
+                            <SketchPicker 
+                                color={config[colorKey] || '#ffffff'}
+                                onChange={(color) => setConfig({...config, [colorKey]: color.hex})}
+                                disableAlpha
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// Helper Component for consistent inputs
+const InputGroup = ({ label, icon: Icon, value, onChange, placeholder = '' }) => (
+    <div>
+        <label className="text-xs font-bold text-brand-gray uppercase mb-1 flex items-center gap-2">
+            {Icon && <Icon className="text-brand-orange" />} {label}
+        </label>
+        <input 
+            value={value || ''} 
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none transition-colors shadow-inner"
+            placeholder={placeholder}
+        />
+    </div>
+);
+
 
 export const AdminSettings = () => {
     const [config, setConfig] = useState({
@@ -9,18 +83,75 @@ export const AdminSettings = () => {
         hero_badge: '',
         hero_description: '',
         whatsapp_number: '',
-        hero_image_url: ''
+        hero_image_url: '',
+        logo_url: '',
+        
+        // Styles - Hero
+        hero_title_size: '5xl',
+        hero_title_color: '#FFFFFF',
+        hero_subtitle_size: 'xl',
+        hero_subtitle_color: '#9ca3af',
+        hero_badge_size: 'sm',
+        hero_badge_color: '#ff7043',
+
+        // Styles - Promo
+        promo_title_size: '3xl',
+        promo_title_color: '#FFFFFF',
+        promo_subtitle_size: 'lg',
+        promo_subtitle_color: '#e5e7eb',
+
+        // Social & Contact
+        social_facebook: '',
+        social_instagram: '',
+        social_tiktok: '',
+        store_address: '',
+        store_phone: '',
+        store_email: '',
+
+        promo_title: '',
+        promo_subtitle: '',
+        promo_image_url: '',
+        promo_category_id: ''
     });
-    const [newImage, setNewImage] = useState(null);
-    const [preview, setPreview] = useState(null);
+    
+    // Estados para archivos
+    const [heroFile, setHeroFile] = useState(null);
+    const [promoFile, setPromoFile] = useState(null);
+    const [logoFile, setLogoFile] = useState(null);
+    
+    // Previews
+    const [heroPreview, setHeroPreview] = useState(null);
+    const [promoPreview, setPromoPreview] = useState(null);
+    const [logoPreview, setLogoPreview] = useState(null);
+
+    // UX States
+    const [actveTab, setActiveTab] = useState('identity'); // identity, hero, promo
     const [loading, setLoading] = useState(false);
+    const [categories, setCategories] = useState([]);
 
     useEffect(() => {
         api.get('/config').then(res => {
             const data = res.data;
-            setConfig({ ...data }); // Quitamos is_open
-            setPreview(data.hero_image_url);
+            setConfig({ 
+                ...data, 
+                // Defaults if missing to ensure controlled inputs
+                hero_title_size: data.hero_title_size || '5xl',
+                hero_title_color: data.hero_title_color || '#FFFFFF',
+                hero_subtitle_size: data.hero_subtitle_size || 'xl',
+                hero_subtitle_color: data.hero_subtitle_color || '#9ca3af',
+                hero_badge_size: data.hero_badge_size || 'sm',
+                hero_badge_color: data.hero_badge_color || '#ff7043',
+                promo_title_size: data.promo_title_size || '3xl',
+                promo_title_color: data.promo_title_color || '#FFFFFF',
+                promo_subtitle_size: data.promo_subtitle_size || 'lg',
+                promo_subtitle_color: data.promo_subtitle_color || '#e5e7eb',
+            }); 
+            setHeroPreview(data.hero_image_url);
+            setPromoPreview(data.promo_image_url);
+            setLogoPreview(data.logo_url);
         });
+        
+        api.get('/categories').then(res => setCategories(res.data));
     }, []);
 
     const handleSubmit = async (e) => {
@@ -28,102 +159,302 @@ export const AdminSettings = () => {
         setLoading(true);
 
         const formData = new FormData();
-        formData.append('is_open', 1); // SIEMPRE ABIERTO
+        // Base
+        formData.append('is_open', 1); 
+        formData.append('whatsapp_number', config.whatsapp_number);
+        
+        // Hero Content
         formData.append('hero_title', config.hero_title);
         formData.append('hero_subtitle', config.hero_subtitle);
         formData.append('hero_badge', config.hero_badge);
         formData.append('hero_description', config.hero_description);
-        formData.append('whatsapp_number', config.whatsapp_number);
-        if (newImage) formData.append('image', newImage);
+
+        // Hero Styles
+        formData.append('hero_title_size', config.hero_title_size);
+        formData.append('hero_title_color', config.hero_title_color);
+        formData.append('hero_subtitle_size', config.hero_subtitle_size);
+        formData.append('hero_subtitle_color', config.hero_subtitle_color);
+        formData.append('hero_badge_size', config.hero_badge_size);
+        formData.append('hero_badge_color', config.hero_badge_color);
+
+        // Social & Identity
+        formData.append('social_facebook', config.social_facebook || '');
+        formData.append('social_instagram', config.social_instagram || '');
+        formData.append('social_tiktok', config.social_tiktok || '');
+        formData.append('store_address', config.store_address || '');
+        formData.append('store_phone', config.store_phone || '');
+        formData.append('store_email', config.store_email || '');
+        
+        // Promo Content
+        formData.append('promo_title', config.promo_title || '');
+        formData.append('promo_subtitle', config.promo_subtitle || '');
+        formData.append('promo_category_id', config.promo_category_id || '');
+
+        // Promo Styles
+        formData.append('promo_title_size', config.promo_title_size);
+        formData.append('promo_title_color', config.promo_title_color);
+        formData.append('promo_subtitle_size', config.promo_subtitle_size);
+        formData.append('promo_subtitle_color', config.promo_subtitle_color);
+
+        // Files
+        if (heroFile) formData.append('hero_image', heroFile);
+        if (promoFile) formData.append('promo_image', promoFile);
+        if (logoFile) formData.append('logo', logoFile);
 
         try {
             await api.put('/config', formData, { headers: { 'Content-Type': 'multipart/form-data' }});
-            alert("¡Configuración guardada!");
+            alert("¡Configuración guardada y actualizada correctamente!");
+            window.location.reload(); // Recargar para ver cambios globales (logo, etc)
         } catch (error) {
-            alert("Error al guardar");
+            console.error(error);
+            alert("Error al guardar: " + (error.response?.data?.error || error.message));
         } finally {
             setLoading(false);
         }
     };
 
-    const handleImageChange = (e) => {
+    const handleFileChange = (e, setFile, setPreview) => {
         const file = e.target.files[0];
         if (file) {
-            setNewImage(file);
+            setFile(file);
             setPreview(URL.createObjectURL(file));
         }
     };
 
     return (
-        <div className="p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen">
-            <h1 className="text-3xl font-display font-bold mb-8">Configuración de Tienda</h1>
+        <div className="p-4 md:p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen">
+            <div className='flex flex-col md:flex-row justify-between items-center mb-8 gap-4'>
+                <h1 className="text-3xl font-display font-bold text-white tracking-tight">Personalización y Contenido</h1>
+                <button 
+                    onClick={handleSubmit}
+                    disabled={loading} 
+                    className="bg-brand-orange hover:bg-orange-600 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105"
+                >
+                    {loading ? 'Guardando...' : <><FaSave /> GUARDAR CAMBIOS</>}
+                </button>
+            </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                
-                {/* 1. CONTROL OPERATIVO - ELIMINADO */}
-                {/* 2. APARIENCIA (Marketing) + CONFIG GRL */}
-                <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 space-y-6">
-                    <h3 className="font-bold text-xl flex items-center gap-2 border-b border-brand-brown-light/10 pb-4">
-                        <FaImage className="text-brand-orange"/> Portada y Contacto
-                    </h3>
-
-                    <div className="relative group cursor-pointer border-2 border-dashed border-brand-brown-light/30 rounded-xl overflow-hidden hover:border-brand-orange transition-colors h-48">
-                        {preview ? (
-                            <img src={preview} alt="Hero" className="w-full h-full object-cover opacity-60 group-hover:opacity-40 transition-opacity" />
-                        ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center bg-brand-brown-dark/50">
-                                <FaImage className="text-4xl text-brand-gray mb-2" />
-                                <span className="text-brand-gray">Sin imagen actual</span>
-                            </div>
+            <div className='flex gap-4 mb-6 border-b border-brand-brown-light/20 overflow-x-auto pb-1'>
+                {[
+                    {id: 'identity', label: 'Marca y Contacto', icon: FaStore},
+                    {id: 'hero', label: 'Portada (Hero)', icon: FaImage},
+                    {id: 'promo', label: 'Promociones', icon: FaPalette},
+                ].map(tab => (
+                    <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-t-xl font-bold transition-all whitespace-nowrap relative ${
+                            actveTab === tab.id 
+                            ? 'bg-brand-brown text-brand-orange shadow-inner' 
+                            : 'text-brand-gray hover:text-white hover:bg-brand-brown/30'
+                        }`}
+                    >
+                        <tab.icon className={actveTab === tab.id ? 'text-brand-orange' : ''} /> 
+                        {tab.label}
+                        {actveTab === tab.id && (
+                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange rounded-t-full"></div>
                         )}
-                        <div className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <FaImage className="text-3xl mb-2 text-white" />
-                            <span className="text-sm font-bold text-white shadow-black drop-shadow-md">Click para cambiar imagen</span>
-                        </div>
-                        <input type="file" onChange={handleImageChange} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
-                    </div>
-
-                    <div className="space-y-4">
-                        <div>
-                            <label className="text-xs font-bold text-brand-gray uppercase">Etiqueta Superior (Badge)</label>
-                            <input value={config.hero_badge} onChange={(e) => setConfig({...config, hero_badge: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" placeholder="Ej: Calidad Premium Garantizada" />
-                        </div>
-                        <div>
-                            <label className="text-xs font-bold text-brand-gray uppercase">Título Principal</label>
-                            <input value={config.hero_title} onChange={(e) => setConfig({...config, hero_title: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" />
-                        </div>
-                        <div>
-                            <label className="text-xs font-bold text-brand-gray uppercase">Subtítulo</label>
-                            <input value={config.hero_subtitle} onChange={(e) => setConfig({...config, hero_subtitle: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" />
-                        </div>
-                        <div>
-                            <label className="text-xs font-bold text-brand-gray uppercase">Descripción</label>
-                            <textarea 
-                                value={config.hero_description} 
-                                onChange={(e) => setConfig({...config, hero_description: e.target.value})} 
-                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none h-24 resize-none"
-                                placeholder="Escribe aquí la descripción principal..."
-                            />
-                        </div>
-                         <div>
-                            <label className="text-xs font-bold text-brand-gray uppercase ml-1 flex items-center gap-2">
-                                <FaWhatsapp /> WhatsApp de Pedidos
-                            </label>
-                            <input 
-                                value={config.whatsapp_number} 
-                                onChange={(e) => setConfig({...config, whatsapp_number: e.target.value})}
-                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-2" 
-                            />
-                            <p className="text-xs text-brand-gray mt-2">Número al que se enviarán los mensajes del checkout.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="lg:col-span-2">
-                    <button disabled={loading} className="w-full bg-brand-orange hover:bg-orange-600 text-white py-4 rounded-xl font-bold shadow-lg transition-all flex justify-center items-center gap-2 disabled:opacity-50">
-                        {loading ? 'Guardando...' : <><FaSave /> GUARDAR CONFIGURACIÓN</>}
                     </button>
-                </div>
+                ))}
+            </div>
+
+            <form onSubmit={handleSubmit} className="bg-brand-brown p-6 md:p-8 rounded-2xl border border-brand-brown-light/20 shadow-2xl">
+                
+                {/* --- TAB: IDENTIDAD --- */}
+                {actveTab === 'identity' && (
+                    <div className="space-y-8 animate-fade-in">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-4">
+                                <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Logotipo</h3>
+                                <div className="relative group cursor-pointer border-2 border-dashed border-brand-brown-light/30 rounded-xl overflow-hidden hover:border-brand-orange transition-colors h-64 bg-brand-brown-dark/50 flex items-center justify-center">
+                                    {logoPreview ? (
+                                        <img src={logoPreview} alt="Logo" className="max-w-[80%] max-h-[80%] object-contain drop-shadow-lg" />
+                                    ) : (
+                                        <div className="flex flex-col items-center text-brand-gray">
+                                            <FaImage className="text-4xl mb-2 opacity-50" />
+                                            <span>Click para subir Logo (PNG)</span>
+                                        </div>
+                                    )}
+                                    <input type="file" onChange={(e) => handleFileChange(e, setLogoFile, setLogoPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Imagen</span>
+                                    </div>
+                                </div>
+                                <p className="text-xs text-brand-gray text-center">Recomendado: PNG Transparente, 500x500px</p>
+                            </div>
+
+                            <div className="space-y-4">
+                                <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Contacto</h3>
+                                <div className="space-y-3 bg-brand-brown-dark/30 p-4 rounded-xl">
+                                    <InputGroup label="WhatsApp (Pedidos)" icon={FaWhatsapp} value={config.whatsapp_number} onChange={v => setConfig({...config, whatsapp_number: v})} placeholder="Ej: 58412..." />
+                                    <InputGroup label="Teléfono Local" icon={FaPhone} value={config.store_phone} onChange={v => setConfig({...config, store_phone: v})} />
+                                    <InputGroup label="Email" icon={FaEnvelope} value={config.store_email} onChange={v => setConfig({...config, store_email: v})} />
+                                </div>
+                                
+                                <div className='mt-4'>
+                                    <label className="text-xs font-bold text-brand-gray uppercase mb-1 flex items-center gap-2"><FaMapMarkerAlt className="text-brand-orange" /> Dirección Física</label>
+                                    <div className='flex items-center gap-2 bg-brand-brown-dark rounded-lg border border-brand-brown-light/30 px-3 py-3 focus-within:border-brand-orange transition-colors shadow-inner'>
+                                        <textarea 
+                                            value={config.store_address || ''} 
+                                            onChange={e => setConfig({...config, store_address: e.target.value})}
+                                            className="bg-transparent border-none outline-none text-white text-sm w-full h-20 resize-none placeholder-brand-gray/50"
+                                            placeholder="Ingresa la dirección completa del local..."
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="border-t border-brand-brown-light/10 pt-6">
+                            <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Redes Sociales</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <InputGroup label="Facebook URL" icon={FaFacebook} value={config.social_facebook} onChange={v => setConfig({...config, social_facebook: v})} />
+                                <InputGroup label="Instagram URL" icon={FaInstagram} value={config.social_instagram} onChange={v => setConfig({...config, social_instagram: v})} />
+                                <InputGroup label="TikTok URL" icon={FaTiktok} value={config.social_tiktok} onChange={v => setConfig({...config, social_tiktok: v})} />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* --- TAB: HERO (PORTADA) --- */}
+                {actveTab === 'hero' && (
+                    <div className="space-y-8 animate-fade-in">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div className="lg:col-span-2 space-y-4">
+                                <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Imagen de Fondo</h3>
+                                <div className="relative group cursor-pointer border-2 border-dashed border-brand-brown-light/30 rounded-xl overflow-hidden hover:border-brand-orange transition-colors h-64 md:h-80 shadow-xl">
+                                    {heroPreview ? (
+                                        <img src={heroPreview} alt="Hero" className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-brand-brown-dark/50">
+                                            <span className="text-brand-gray">Sin imagen de fondo</span>
+                                        </div>
+                                    )}
+                                    <input type="file" onChange={(e) => handleFileChange(e, setHeroFile, setHeroPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Fondo</span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 bg-brand-brown-dark/20 p-4 rounded-xl border border-brand-brown-light/10">
+                                    <div className="md:col-span-2">
+                                        <InputGroup label="Texto Badge (Etiqueta Superior)" icon={FaTag} value={config.hero_badge} onChange={v => setConfig({...config, hero_badge: v})} placeholder="Ej: Calidad Premium" />
+                                    </div>
+                                    <InputGroup label="Título Principal" icon={FaFont} value={config.hero_title} onChange={v => setConfig({...config, hero_title: v})} />
+                                    <InputGroup label="Subtítulo" icon={FaFont} value={config.hero_subtitle} onChange={v => setConfig({...config, hero_subtitle: v})} />
+                                </div>
+                                
+                                <div className='mt-4'>
+                                    <label className="text-xs font-bold text-brand-gray uppercase mb-1 block">Descripción Meta (SEO)</label>
+                                    <textarea 
+                                        value={config.hero_description || ''} 
+                                        onChange={e => setConfig({...config, hero_description: e.target.value})}
+                                        className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none h-20 resize-none shadow-inner"
+                                        placeholder="Descripción breve para motores de búsqueda..."
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Panel Lateral de Estilos */}
+                            <div className="space-y-4 bg-brand-brown-dark/40 p-5 rounded-2xl h-fit border border-brand-brown-light/20 shadow-lg">
+                                <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2 border-b border-brand-brown-light/20 pb-3">
+                                    <FaPalette className="text-brand-orange" /> Estilos Visuales
+                                </h3>
+                                
+                                <StyleControls 
+                                    label="Estilo Badge" 
+                                    sizeKey="hero_badge_size" 
+                                    colorKey="hero_badge_color" 
+                                    config={config} 
+                                    setConfig={setConfig} 
+                                />
+                                
+                                <StyleControls 
+                                    label="Estilo Título" 
+                                    sizeKey="hero_title_size" 
+                                    colorKey="hero_title_color" 
+                                    config={config} 
+                                    setConfig={setConfig} 
+                                />
+
+                                <StyleControls 
+                                    label="Estilo Subtítulo" 
+                                    sizeKey="hero_subtitle_size" 
+                                    colorKey="hero_subtitle_color" 
+                                    config={config} 
+                                    setConfig={setConfig} 
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* --- TAB: PROMO --- */}
+                {actveTab === 'promo' && (
+                    <div className="space-y-8 animate-fade-in">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                            <div className="space-y-4">
+                                <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Banner Promocional</h3>
+                                <div className="relative group cursor-pointer border-2 border-dashed border-brand-brown-light/30 rounded-xl overflow-hidden hover:border-brand-orange transition-colors h-64 shadow-xl">
+                                    {promoPreview ? (
+                                        <img src={promoPreview} alt="Promo" className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-brand-brown-dark/50">
+                                            <span className="text-brand-gray">Sin imagen</span>
+                                        </div>
+                                    )}
+                                    <input type="file" onChange={(e) => handleFileChange(e, setPromoFile, setPromoPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                        <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Imagen</span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-4 mt-6">
+                                    <h4 className="text-xs font-bold text-brand-gray uppercase mb-2">Personalización de Textos</h4>
+                                    <StyleControls 
+                                        label="Estilo Título Promo" 
+                                        sizeKey="promo_title_size" 
+                                        colorKey="promo_title_color" 
+                                        config={config} 
+                                        setConfig={setConfig} 
+                                    />
+                                    <StyleControls 
+                                        label="Estilo Subtítulo Promo" 
+                                        sizeKey="promo_subtitle_size" 
+                                        colorKey="promo_subtitle_color" 
+                                        config={config} 
+                                        setConfig={setConfig} 
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-6 pt-10">
+                                <div className="bg-brand-brown-dark/30 p-6 rounded-xl border border-brand-brown-light/10 space-y-4">
+                                    <h4 className="text-sm font-bold text-white uppercase border-b border-brand-brown-light/20 pb-2 mb-4">Contenido del Banner</h4>
+                                    
+                                    <InputGroup label="Texto Título" icon={FaFont} value={config.promo_title} onChange={v => setConfig({...config, promo_title: v})} />
+                                    <InputGroup label="Texto Subtítulo" icon={FaFont} value={config.promo_subtitle} onChange={v => setConfig({...config, promo_subtitle: v})} />
+                                    
+                                    <div className="mt-4">
+                                        <label className="text-xs font-bold text-brand-gray uppercase mb-1 block">Categoría Destino (Link)</label>
+                                        <select 
+                                            value={config.promo_category_id || ''} 
+                                            onChange={(e) => setConfig({...config, promo_category_id: e.target.value})}
+                                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none shadow-inner"
+                                        >
+                                            <option value="">-- Selecciona una categoría --</option>
+                                            {categories.map(cat => (
+                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                            ))}
+                                        </select>
+                                        <p className="text-[10px] text-brand-gray mt-2 ml-1">Al hacer clic en el banner, el usuario será llevado a esta categoría.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
             </form>
         </div>
     );
