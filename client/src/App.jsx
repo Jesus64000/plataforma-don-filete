@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getProducts, getCategories } from './services/api';
+import { getProducts, getCategories, api } from './services/api';
 import { ProductCard } from './components/client/ProductCard';
 // Importamos íconos necesarios (ACTUALIZADO - Removed problematic icons)
 import { 
@@ -19,8 +19,10 @@ import { CartDrawer } from './components/client/CartDrawer';
 import { CheckoutPage } from './pages/public/CheckoutPage';
 import { CatalogPage } from './pages/public/CatalogPage';
 import { ProductDetailPage } from './pages/public/ProductDetailPage';
+import { UserProfilePage } from './pages/public/UserProfilePage'; // Importamos Perfil
 import { OrderSuccessPage } from './pages/public/OrderSuccessPage';
 import { LoginPage } from './pages/public/LoginPage';
+
 import { RegisterPage } from './pages/public/RegisterPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminProducts } from './pages/admin/AdminProducts';
@@ -28,6 +30,8 @@ import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminCategories } from './pages/admin/AdminCategories';
 import { AdminOrders } from './pages/admin/AdminOrders';
 import { AdminCustomers } from './pages/admin/AdminCustomers';
+import { AdminSettings } from './pages/admin/AdminSettings'; // Importar nueva pagina
+import logo from './assets/LOGO_DON_FILETE.png';
 
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
 
@@ -39,13 +43,11 @@ const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) =>
         <nav className='fixed w-full z-40 bg-brand-brown-dark/95 backdrop-blur-md border-b border-brand-brown-light/20 shadow-lg'>
             <div className='container mx-auto px-4 md:px-6 py-3 flex justify-between items-center'>
                 {/* Logo y Ubicación */}
-                <div className='flex items-center gap-2 cursor-pointer' onClick={() => onNavigate('home')}>
-                    <span className='text-brand-orange text-3xl'>🥩</span>
-                    <div>
-                        <h1 className='text-2xl font-display font-bold tracking-tight text-white leading-none'>
-                            DON <span className='text-brand-orange'>FILETE</span>
-                        </h1>
-                        <span className='text-brand-gray text-xs tracking-wider'>CABIMAS, ZULIA</span>
+                <div className='flex items-center gap-3 cursor-pointer select-none' onClick={() => onNavigate('home')}>
+                    <img src={logo} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
+                    <div className="hidden sm:block border-l border-brand-brown-light/30 pl-3">
+                        <span className='text-brand-gray text-[10px] font-bold tracking-[0.2em] block uppercase'>La mejor carne</span>
+                        <span className='text-brand-orange text-[10px] font-bold tracking-widest block uppercase'>Cabimas, Zulia</span>
                     </div>
                 </div>
 
@@ -106,29 +108,34 @@ const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout }) =>
 };
 
 // ... (HeroSection, CategoriesSection, Footer se mantienen IGUAL que antes)
-const HeroSection = ({ onCtaClick }) => (
+const HeroSection = ({ onCtaClick, config }) => (
     <section className='relative h-[600px] flex items-center justify-start pt-20'>
         <div className='absolute inset-0 bg-gradient-to-r from-brand-brown-dark via-brand-brown-dark/80 to-transparent z-10'></div>
         <img 
-            src='https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop' 
+            src={config?.hero_image_url || 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop'} 
             alt='Carne a la parrilla'
             className='absolute inset-0 w-full h-full object-cover opacity-90'
         />
         <div className='container mx-auto px-4 md:px-6 relative z-20 max-w-2xl'>
-            <span className='inline-block bg-brand-orange/20 text-brand-orange text-sm font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-4 backdrop-blur-sm border border-brand-orange/30'>
-                Calidad Premium Garantizada
-            </span>
+            {config?.hero_badge && (
+                <span className='inline-block bg-brand-orange/20 text-brand-orange text-sm font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-4 backdrop-blur-sm border border-brand-orange/30'>
+                    {config.hero_badge}
+                </span>
+            )}
             <h2 className='text-5xl md:text-7xl font-display font-extrabold mb-6 leading-tight text-white drop-shadow-lg'>
-                CORTES DE AUTOR <br/>
+                {config?.hero_title} <br/>
                 <span className='text-transparent bg-clip-text bg-gradient-to-r from-brand-orange to-orange-400'>
-                    PARA TU PARRILLA
+                    {config?.hero_subtitle}
                 </span>
             </h2>
             <p className='text-brand-gray text-lg mb-8 leading-relaxed max-w-xl'>
-                Seleccionamos lo mejor de la ganadería nacional para llevar a tu mesa sabor, terneza y frescura inigualable.
+                {config?.hero_description}
             </p>
             <div className='flex gap-4'>
-                <button onClick={onCtaClick} className='bg-brand-orange text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-orange-600 transition-all hover:scale-105 shadow-xl shadow-orange-500/30 flex items-center gap-2'>
+                <button 
+                    onClick={onCtaClick} 
+                    className='px-8 py-4 rounded-full font-bold text-lg transition-all flex items-center gap-2 shadow-xl bg-brand-orange text-white hover:bg-orange-600 hover:scale-105 shadow-orange-500/30'
+                >
                     <FaShoppingBag /> ORDENAR AHORA
                 </button>
             </div>
@@ -269,15 +276,22 @@ const MainContent = () => {
     const [globalSearch, setGlobalSearch] = useState(''); 
     const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
+    const [storeConfig, setStoreConfig] = useState({ is_open: true }); // Nuevo Estado Global
     const { addToCart } = useCart();
 
     // Verificar sesión al inicio
     useEffect(() => {
-        // Cargar productos y categorías en paralelo
-        Promise.all([getProducts(), getCategories()])
-            .then(([productsData, categoriesData]) => {
+        // Cargar productos, categorías y CONFIGURACIÓN
+        Promise.all([getProducts(), getCategories(), api.get('/config')])
+            .then(([productsData, categoriesData, configRes]) => {
                 setProducts(productsData);
                 if(Array.isArray(categoriesData)) setCategories(categoriesData);
+                
+                // Configuración de Tienda
+                const cfg = configRes.data;
+                // Normalizar booleanos (MySQL devuelve 1/0)
+                setStoreConfig({ ...cfg, is_open: cfg.is_open === 1 });
+
                 setLoading(false);
             })
             .catch(err => {
@@ -339,6 +353,8 @@ const MainContent = () => {
             onLoginClick={() => setView('login')}
             onBack={() => setView('home')} 
         />;
+    } else if (view === 'profile') { 
+        currentView = <UserProfilePage />;
     } else if (view === 'admin-dashboard' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
         currentView = (
             <AdminLayout 
@@ -351,6 +367,7 @@ const MainContent = () => {
                     else if(page === 'categories') setView('admin-categories'); 
                     else if(page === 'orders') setView('admin-orders');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'settings') setView('admin-settings');
                     else if(page === 'dashboard') setView('admin-dashboard');
                     else setView(page);
                 }}
@@ -364,6 +381,7 @@ const MainContent = () => {
                         else if(page === 'categories') setView('admin-categories');
                         else if(page === 'orders') setView('admin-orders');
                         else if(page === 'customers') setView('admin-customers');
+                        else if(page === 'settings') setView('admin-settings');
                         else if(page === 'dashboard') setView('admin-dashboard');
                         else console.log("Navegación pendiente:", page);
                     }} 
@@ -382,6 +400,7 @@ const MainContent = () => {
                     else if(page === 'categories') setView('admin-categories');
                     else if(page === 'orders') setView('admin-orders');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'settings') setView('admin-settings');
                     else if(page === 'products') setView('admin-products'); // Quedarse aquí
                     else setView(page);
                 }}
@@ -401,6 +420,7 @@ const MainContent = () => {
                     else if(page === 'products') setView('admin-products');
                     else if(page === 'orders') setView('admin-orders');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'settings') setView('admin-settings');
                     else if(page === 'categories') setView('admin-categories'); // Quedarse aquí
                     else setView(page);
                 }}
@@ -420,6 +440,7 @@ const MainContent = () => {
                     else if(page === 'products') setView('admin-products');
                     else if(page === 'categories') setView('admin-categories');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'settings') setView('admin-settings');
                     else if(page === 'orders') setView('admin-orders'); // Quedarse aquí
                     else setView(page);
                 }}
@@ -438,8 +459,9 @@ const MainContent = () => {
                     if(page === 'dashboard') setView('admin-dashboard');
                     else if(page === 'products') setView('admin-products');
                     else if(page === 'categories') setView('admin-categories');
-                    else if(page === 'orders') setView('admin-orders'); // Quedarse aquí
-                    else if(page === 'customers') setView('admin-customers'); 
+                    else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'settings') setView('admin-settings');
+                    else if(page === 'customers') setView('admin-customers'); // Quedarse aquí
                     else setView(page);
                 }}
             >
@@ -447,13 +469,35 @@ const MainContent = () => {
             </AdminLayout>
         );
 
+    } else if (view === 'admin-settings' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+        currentView = (
+            <AdminLayout 
+               user={currentUser} 
+               activeTab="settings"
+               onGoToClientView={() => setView('home')} 
+               onLogout={handleLogout}
+               onNavigate={(page) => {
+                   if(page === 'dashboard') setView('admin-dashboard');
+                   else if(page === 'products') setView('admin-products');
+                   else if(page === 'categories') setView('admin-categories');
+                   else if(page === 'orders') setView('admin-orders');
+                   else if(page === 'customers') setView('admin-customers');
+                   else if(page === 'settings') setView('admin-settings'); // Quedarse aquí
+                   else setView(page);
+               }}
+           >
+               <AdminSettings /> 
+           </AdminLayout>
+       );
+
     } else if (view === 'checkout') {
         currentView = <CheckoutPage 
             onBack={() => navigateTo('home')} 
             onSuccess={(orderData) => navigateTo('success', orderData)}
+            config={storeConfig}
         />;
     } else if (view === 'success') {
-        currentView = <OrderSuccessPage onBackHome={() => navigateTo('home')} lastOrder={lastOrder} />;
+        currentView = <OrderSuccessPage onBackHome={() => navigateTo('home')} lastOrder={lastOrder} config={storeConfig} />;
     } else if (view === 'catalog') {
         currentView = <CatalogPage 
             onProductClick={(p) => navigateTo('product-detail', p)} 
@@ -466,7 +510,10 @@ const MainContent = () => {
         // VISTA HOME (Por defecto)
         currentView = (
             <main>
-                <HeroSection onCtaClick={() => navigateTo('catalog')} />
+                <HeroSection 
+                    onCtaClick={() => navigateTo('catalog')} 
+                    config={storeConfig}
+                />
                 <CategoriesSection 
                     categories={categories} // Pasamos las categorías desde la BD
                     onCategoryClick={(catId) => navigateTo('catalog', catId)} 
@@ -516,19 +563,21 @@ const MainContent = () => {
         );
     }
 
+    // Función auxiliar para saber si es vista de admin
+    const isAdminView = view.startsWith('admin-');
+
     return (
         <div className='min-h-screen bg-brand-brown-dark font-sans text-brand-white overflow-x-hidden'>
-            {/* Si estamos en login/register/admin no mostramos Navbar/Footer a veces, 
-                pero para simpleza lo ocultamos solo en admin dashboard */}
-            {view !== 'admin-dashboard' && (
+            {/* Ocultamos Navbar público en login, register y cualquier vista de admin */}
+            {!isAdminView && view !== 'login' && view !== 'register' && (
                 <Navbar 
                     onNavigate={navigateTo} 
                     onSearch={handleSearch}
                     onUserClick={() => {
                         if (currentUser) {
-                            // Si es admin, vuelve al dashboard. Si es cliente, al perfil (futuro)
+                            // Si es admin, vuelve al dashboard. Si es cliente, al perfil
                             if(currentUser.role === 'OWNER' || currentUser.role === 'ADMIN') setView('admin-dashboard');
-                            else alert("Perfil de cliente pronto..."); 
+                            else setView('profile'); 
                         } else {
                             setView('login');
                         }
@@ -538,8 +587,8 @@ const MainContent = () => {
                 />
             )}
             
-            {/* BOTÓN FLOTANTE "VOLVER AL ADMIN" */}
-            {(currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN') && view !== 'admin-dashboard' && (
+            {/* BOTÓN FLOTANTE "VOLVER AL ADMIN" (Solo visible si es admin y ESTÁ EN LA TIENDA PÚBLICA) */}
+            {(currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN') && !isAdminView && (
                 <div className="fixed bottom-6 right-20 z-50 animate-bounce-slow">
                     <button 
                         onClick={() => setView('admin-dashboard')}
@@ -551,7 +600,9 @@ const MainContent = () => {
                 </div>
             )}
             
-            <CartDrawer onCheckout={() => navigateTo('checkout')} />
+            <CartDrawer 
+                onCheckout={() => navigateTo('checkout')} 
+            />
 
             {currentView}
 

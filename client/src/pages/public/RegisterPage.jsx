@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../../services/api';
 import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
+import logo from '../../assets/LOGO_DON_FILETE.png';
 
 export const RegisterPage = ({ onRegisterSuccess, onLoginClick, onBack }) => {
     const [formData, setFormData] = useState({ full_name: '', email: '', password: '' });
@@ -20,10 +21,11 @@ export const RegisterPage = ({ onRegisterSuccess, onLoginClick, onBack }) => {
 
     return (
         <div className="min-h-screen bg-brand-brown-dark flex flex-col justify-center items-center p-4 font-sans text-brand-white">
-            <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl">
-                <div className="text-center mb-6">
-                    <h2 className="text-2xl font-display font-bold">Únete al Club del Asado 🔥</h2>
-                    <p className="text-brand-gray text-sm">Crea tu cuenta gratis</p>
+            <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl relative overflow-hidden">
+                <div className="text-center mb-8 flex flex-col items-center">
+                    <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain mb-4 drop-shadow-lg opacity-90" />
+                    <h2 className="text-2xl font-display font-bold text-brand-orange">Únete al Club del Asado 🔥</h2>
+                    <p className="text-brand-gray text-sm mt-1">Crea tu cuenta en segundos</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">

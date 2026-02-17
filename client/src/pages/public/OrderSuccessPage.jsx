@@ -1,7 +1,8 @@
 import React from 'react';
 import { FaCheckCircle, FaWhatsapp, FaFilePdf, FaArrowRight } from 'react-icons/fa';
+import logo from '../../assets/LOGO_DON_FILETE.png';
 
-export const OrderSuccessPage = ({ onBackHome, lastOrder }) => {
+export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
     // Si por error entran sin orden, volver al inicio
     if (!lastOrder) return (
         <div className="min-h-screen bg-brand-brown-dark flex items-center justify-center text-white">
@@ -10,7 +11,7 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder }) => {
     );
 
     const handleRetryWhatsApp = () => {
-        const phone = "584121673807"; // Tu número
+        const phone = config?.whatsapp_number || "584121673807";
         const message = `Hola Don Filete! 🥩\nRetomo mi pedido: ${lastOrder.name}\nTotal: $${lastOrder.total}`;
         const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         window.open(url, '_blank');
@@ -20,10 +21,14 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder }) => {
         <div className="min-h-screen bg-brand-brown-dark text-brand-white font-sans flex flex-col items-center justify-center p-4 text-center">
             
             {/* Animación de Entrada */}
-            <div className="bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl max-w-md w-full animate-fadeIn">
+            <div className="bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl max-w-md w-full animate-fadeIn relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-orange via-yellow-500 to-brand-orange"></div>
                 
-                <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <FaCheckCircle className="text-green-500 text-4xl" />
+                <div className="flex flex-col items-center mb-6">
+                    <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain mb-4" />
+                    <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center border-2 border-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.3)] animate-pulse">
+                        <FaCheckCircle className="text-green-500 text-3xl" />
+                    </div>
                 </div>
 
                 <h1 className="text-3xl font-display font-bold mb-2">¡Pedido Recibido!</h1>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../../services/api';
 import { FaUser, FaLock, FaArrowRight } from 'react-icons/fa';
+import logo from '../../assets/LOGO_DON_FILETE.png';
 
 export const LoginPage = ({ onLoginSuccess, onRegisterClick, onBack }) => {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -32,12 +33,14 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onBack }) => {
 
     return (
         <div className="min-h-screen bg-brand-brown-dark flex flex-col justify-center items-center p-4 font-sans text-brand-white">
-            <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl">
-                
-                <div className="text-center mb-8">
-                    <span className="text-4xl">🥩</span>
-                    <h2 className="text-2xl font-display font-bold mt-2">Bienvenido a Don Filete</h2>
-                    <p className="text-brand-gray text-sm">Ingresa para gestionar tus pedidos</p>
+            <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl relative overflow-hidden">
+                {/* Decoración de fondo */}
+                <div className="absolute top-0 right-0 w-32 h-32 bg-brand-orange/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+
+                <div className="text-center mb-8 flex flex-col items-center">
+                    <img src={logo} alt="Don Filete" className="h-28 w-auto object-contain mb-6 drop-shadow-2xl hover:scale-105 transition-transform duration-500" />
+                    <h2 className="text-2xl font-display font-bold mt-2 text-white">Bienvenido de nuevo</h2>
+                    <p className="text-brand-gray text-sm mt-1 font-light">Ingresa tus credenciales para continuar</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">

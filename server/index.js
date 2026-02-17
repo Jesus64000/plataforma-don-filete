@@ -23,6 +23,8 @@ app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
+app.use('/api/config', require('./routes/configRoutes'));
+app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 
 // Ruta de Prueba
 app.get('/', (req, res) => {

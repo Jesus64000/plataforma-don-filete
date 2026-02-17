@@ -10,6 +10,17 @@ export const api = axios.create({
     }
 });
 
+// INTERCEPTOR PARA EL TOKEN (Autenticación Automática)
+api.interceptors.request.use((config) => {
+    const token = localStorage.getItem('don_filete_token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+}, (error) => {
+    return Promise.reject(error);
+});
+
 export const getProducts = async () => {
     try {
         const response = await api.get('/products'); 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../../context/CartContext';
-import { FaWhatsapp, FaStore, FaMotorcycle, FaArrowLeft, FaSpinner } from 'react-icons/fa';
+import { FaWhatsapp, FaStore, FaMotorcycle, FaArrowLeft, FaSpinner, FaCheck, FaUser, FaPhone } from 'react-icons/fa';
 import { api } from '../../services/api'; // Conexión al Backend
 
 export const CheckoutPage = ({ onBack, onSuccess }) => {
@@ -8,23 +8,56 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
     
     // Estados
     const [deliveryMethod, setDeliveryMethod] = useState('DELIVERY'); // 'DELIVERY' | 'PICKUP'
-    const [formData, setFormData] = useState({ name: '', ci: '', phone: '', address: '' });
+    const [isThirdParty, setIsThirdParty] = useState(false); // ¿Recibe otro?
+    const [formData, setFormData] = useState({ 
+        name: '', ci: '', phone: '', address: '',
+        receiverName: '', receiverPhone: '' 
+    });
     const [loading, setLoading] = useState(false);
 
-    // Autocompletar si el usuario ya inició sesión
+    // AUTO-RELLENADO INTELIGENTE 🧠
     useEffect(() => {
-        const savedUser = localStorage.getItem('don_filete_user');
-        if (savedUser) {
-            const user = JSON.parse(savedUser);
-            setFormData(prev => ({ ...prev, name: user.name || '' }));
-        }
+        const checkUserData = async () => {
+            let userData = null;
+
+            // 1. Intentar leer de localStorage
+            const savedUser = localStorage.getItem('don_filete_user');
+            if (savedUser) {
+                userData = JSON.parse(savedUser);
+            }
+
+            // 2. Intentar obtener datos frescos de la API (Más confiable)
+            try {
+                const res = await api.get('/users/profile');
+                userData = res.data; // Esto traerá { full_name, ci, phone, address }
+                
+                // Actualizamos localStorage ya que estamos aquí
+                localStorage.setItem('don_filete_user', JSON.stringify(userData));
+            } catch (e) {
+                // Si falla API, nos quedamos con lo de localStorage
+            }
+
+            // 3. Rellenar el formulario
+            if (userData) {
+                setFormData(prev => ({
+                    ...prev,
+                    name: userData.full_name || userData.name || '', // Mapear full_name a name del input
+                    ci: userData.ci || userData.identification_id || '',
+                    phone: userData.phone || '',
+                    address: userData.address || '',
+                    receiverName: '', receiverPhone: ''
+                }));
+            }
+        };
+
+        checkUserData();
     }, []);
 
     const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
     // --- EL CEREBRO DE LA OPERACIÓN ---
-    const handlePlaceOrder = async (e) => {
-        e.preventDefault();
+    const handlePlaceOrder = async () => {
+        // e.preventDefault(); -> Ya no es submit de form directo
         
         // 1. Validaciones
         if (!formData.name || !formData.ci || !formData.phone) {
@@ -32,6 +65,9 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
         }
         if (deliveryMethod === 'DELIVERY' && !formData.address) {
             alert("Por favor indica la dirección de entrega"); return;
+        }
+        if (isThirdParty && (!formData.receiverName || !formData.receiverPhone)) {
+             alert("Por favor completa los datos de quien recibe"); return;
         }
 
         setLoading(true);
@@ -42,14 +78,18 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
             const userId = currentUser ? currentUser.id : 1; // ID 1 (Admin) como fallback si es invitado
             const orderCode = `ORD-${Date.now().toString().slice(-6)}`; // Generar código único
 
+            // Decidir quién recibe
+            const finalReceiverName = isThirdParty ? formData.receiverName : formData.name;
+            const finalReceiverPhone = isThirdParty ? formData.receiverPhone : formData.phone;
+
             const payload = {
                 user_id: userId,
                 order_code: orderCode,
                 total_amount: cartTotal,
                 delivery_method: deliveryMethod,
-                receiver_name: formData.name,
-                receiver_ci: formData.ci,
-                receiver_phone: formData.phone,
+                receiver_name: finalReceiverName,
+                receiver_ci: formData.ci, // Usamos la CI del comprador siempre por ahora
+                receiver_phone: finalReceiverPhone,
                 delivery_address: deliveryMethod === 'DELIVERY' ? formData.address : 'Retiro en Tienda',
                 items: cart.map(item => ({
                     id: item.id,
@@ -62,8 +102,9 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
             await api.post('/orders', payload);
 
             // 4. PREPARAR WHATSAPP 📱
-            const message = `Hola Don Filete! 🥩\nAcabo de realizar el pedido *${orderCode}*.\n\n👤 Cliente: ${formData.name}\n💰 Total: $${cartTotal.toFixed(2)}\n🛵 Entrega: ${deliveryMethod}\n\nQuedo atento para coordinar el pago.`;
-            const waUrl = `https://wa.me/584121673807?text=${encodeURIComponent(message)}`;
+            const message = `Hola Don Filete! 🥩\nAcabo de realizar el pedido *${orderCode}*.\n\n👤 Cliente: ${formData.name}\n📦 Recibe: ${finalReceiverName}\n💰 Total: $${cartTotal.toFixed(2)}\n🛵 Entrega: ${deliveryMethod}\n\nQuedo atento para coordinar el pago.`;
+            const waNumber = config?.whatsapp_number || '584121673807';
+            const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
             
             // 5. EJECUTAR (Pequeño delay para UX)
             setTimeout(() => {
@@ -93,7 +134,7 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
                     <div>
                         <h2 className="text-3xl font-display font-bold mb-6">Finalizar Compra</h2>
                         
-                        <form onSubmit={handlePlaceOrder} className="space-y-6">
+                        <div className="space-y-6">
                             {/* Selector Delivery/Pickup */}
                             <div className="bg-brand-brown p-4 rounded-2xl border border-brand-brown-light/20">
                                 <label className="text-xs font-bold text-brand-gray uppercase mb-3 block">Método de Entrega</label>
@@ -107,8 +148,9 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
                                 </div>
                             </div>
 
-                            {/* Inputs */}
+                            {/* Inputs Datos Comprador */}
                             <div className="space-y-4">
+                                <h3 className="text-sm font-bold text-brand-orange uppercase">Tus Datos</h3>
                                 <input name="name" value={formData.name} onChange={handleChange} placeholder="Nombre Completo" className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange" required />
                                 <div className="grid grid-cols-2 gap-4">
                                     <input name="ci" value={formData.ci} onChange={handleChange} placeholder="Cédula" className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange" required />
@@ -116,15 +158,60 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
                                 </div>
                             </div>
 
+                            {/* ¿Quién Recibe? (Third Party) - Estilo Mejorado */}
+                            <div className={`transition-all duration-300 rounded-2xl border ${isThirdParty ? 'bg-brand-brown p-6 border-brand-orange/30' : 'bg-transparent border-transparent p-0'}`}>
+                                <label className="flex items-center gap-3 cursor-pointer group mb-2">
+                                    <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors ${isThirdParty ? 'bg-brand-orange border-brand-orange' : 'border-brand-gray group-hover:border-brand-orange'}`}>
+                                        {isThirdParty && <FaCheck className="text-white text-xs" />}
+                                    </div>
+                                    <input 
+                                        type="checkbox" 
+                                        checked={isThirdParty} 
+                                        onChange={(e) => setIsThirdParty(e.target.checked)} 
+                                        className="hidden"
+                                    />
+                                    <span className={`font-bold ${isThirdParty ? 'text-brand-orange' : 'text-brand-gray group-hover:text-white'} transition-colors`}>
+                                        {deliveryMethod === 'DELIVERY' ? '¿Recibe otra persona?' : '¿Retira otra persona?'}
+                                    </span>
+                                </label>
+
+                                {isThirdParty && (
+                                    <div className="mt-4 grid gap-4 animate-fadeIn">
+                                        <div className="space-y-1">
+                                            <p className="text-xs text-brand-gray ml-1">{deliveryMethod === 'DELIVERY' ? 'Nombre del receptor' : 'Nombre de quien retira'}</p>
+                                            <div className="flex items-center bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl px-4 focus-within:border-brand-orange transition-colors">
+                                                <FaUser className="text-brand-gray mr-3" />
+                                                <input 
+                                                    name="receiverName" 
+                                                    value={formData.receiverName} 
+                                                    onChange={handleChange} 
+                                                    placeholder="Ej: María Pérez" 
+                                                    className="w-full bg-transparent py-3 text-white outline-none placeholder-brand-gray/50" 
+                                                />
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="space-y-1">
+                                            <p className="text-xs text-brand-gray ml-1">Teléfono de contacto</p>
+                                            <div className="flex items-center bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl px-4 focus-within:border-brand-orange transition-colors">
+                                                <FaPhone className="text-brand-gray mr-3" />
+                                                <input 
+                                                    name="receiverPhone" 
+                                                    value={formData.receiverPhone} 
+                                                    onChange={handleChange} 
+                                                    placeholder="Ej: 0412-1234567" 
+                                                    className="w-full bg-transparent py-3 text-white outline-none placeholder-brand-gray/50" 
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
                             {deliveryMethod === 'DELIVERY' && (
                                 <textarea name="address" value={formData.address} onChange={handleChange} placeholder="Dirección exacta..." className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange h-24" required></textarea>
                             )}
-
-                            {/* Botón Acción */}
-                            <button type="submit" disabled={loading} className={`w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold text-lg shadow-xl shadow-green-500/20 flex items-center justify-center gap-3 transition-all ${loading ? 'opacity-70 cursor-not-allowed' : 'hover:scale-105'}`}>
-                                {loading ? <><FaSpinner className="animate-spin" /> Procesando...</> : <><FaWhatsapp size={24} /> Confirmar Pedido</>}
-                            </button>
-                        </form>
+                        </div>
                     </div>
 
                     {/* RESUMEN LATERAL */}
@@ -141,9 +228,14 @@ export const CheckoutPage = ({ onBack, onSuccess }) => {
                                 </div>
                             ))}
                         </div>
-                        <div className="border-t border-brand-brown-light/20 pt-4 flex justify-between text-xl font-bold text-white">
+                        <div className="border-t border-brand-brown-light/20 pt-4 flex justify-between text-xl font-bold text-white mb-8">
                             <span>Total Estimado</span><span className="text-brand-orange">${cartTotal.toFixed(2)}</span>
                         </div>
+
+                         {/* Botón Acción (MOVIDO AQUI) */}
+                         <button onClick={handlePlaceOrder} disabled={loading} className={`w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold text-lg shadow-xl shadow-green-500/20 flex items-center justify-center gap-3 transition-all ${loading ? 'opacity-70 cursor-not-allowed' : 'hover:scale-105'}`}>
+                            {loading ? <><FaSpinner className="animate-spin" /> Procesando...</> : <><FaWhatsapp size={24} /> Confirmar Pedido</>}
+                        </button>
                     </div>
                 </div>
             </div>

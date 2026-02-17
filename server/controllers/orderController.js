@@ -53,10 +53,31 @@ exports.createOrder = async (req, res) => {
 // 2. OBTENER TODAS LAS ÓRDENES (Para el Admin)
 exports.getAllOrders = async (req, res) => {
     try {
-        const [rows] = await pool.query(`
-            SELECT * FROM orders 
-            ORDER BY created_at DESC
-        `);
+        const { status, search, date } = req.query;
+        
+        let query = "SELECT * FROM orders WHERE 1=1";
+        const params = [];
+
+        if (status) {
+            query += " AND status = ?";
+            params.push(status);
+        }
+
+        // Búsqueda por nombre de cliente o código de orden
+        if (search) {
+            query += " AND (receiver_name LIKE ? OR order_code LIKE ?)";
+            params.push(`%${search}%`, `%${search}%`);
+        }
+
+        // Filtro por fecha exacta (YYYY-MM-DD)
+        if (date) {
+            query += " AND DATE(created_at) = ?";
+            params.push(date);
+        }
+
+        query += " ORDER BY created_at DESC";
+
+        const [rows] = await pool.query(query, params);
         res.json(rows);
     } catch (error) {
         res.status(500).json({ error: error.message });

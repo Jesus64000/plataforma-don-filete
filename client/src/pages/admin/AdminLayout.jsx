@@ -1,18 +1,39 @@
-import React, { useState } from 'react';
-import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag } from 'react-icons/fa';
+import React, { useState, useEffect } from 'react';
+import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog } from 'react-icons/fa';
+import { api } from '../../services/api';
+import logo from '../../assets/LOGO_DON_FILETE.png';
 
 // Layout Compartido para el Admin
 export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToClientView, user }) => {
+    const [pendingCount, setPendingCount] = useState(0);
+
+    useEffect(() => {
+        const fetchPendingOrders = async () => {
+            try {
+                const res = await api.get('/dashboard');
+                if (res.data && res.data.pendingOrders) {
+                    setPendingCount(res.data.pendingOrders);
+                }
+            } catch (error) {
+                console.error("Error fetching pending orders count:", error);
+            }
+        };
+
+        // Fetch on mount
+        fetchPendingOrders();
+        
+        // Polling cada 5 segundos para mantenerlo en tiempo real
+        const interval = setInterval(fetchPendingOrders, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
     return (
         <div className="min-h-screen bg-brand-brown-dark text-brand-white flex font-sans">
             {/* SIDEBAR */}
             <aside className="w-64 bg-brand-brown border-r border-brand-brown-light/20 flex-shrink-0 hidden md:flex flex-col shadow-2xl z-10">
-                <div className="p-6 border-b border-brand-brown-light/20 flex items-center gap-3">
-                    <span className="text-3xl">🥩</span>
-                    <div>
-                        <h2 className="font-display font-bold text-xl tracking-tight">DON FILETE</h2>
-                        <span className="text-xs text-brand-orange font-bold uppercase tracking-widest">Admin Panel</span>
-                    </div>
+                <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
+                    <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
+                    <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">Panel Admin</span>
                 </div>
 
                 <nav className="flex-1 p-4 space-y-2">
@@ -41,13 +62,21 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                         onClick={() => onNavigate('orders')} 
                         icon={<FaClipboardList />} 
                         label="Pedidos" 
-                        badge="3"
+                        badge={pendingCount > 0 ? pendingCount : null}
                     />
                     <NavItem 
                         active={activeTab === 'customers'} 
                         onClick={() => onNavigate('customers')} 
                         icon={<FaUsers />} 
                         label="Clientes" 
+                    />
+
+                    <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Sistema</p>
+                    <NavItem 
+                        active={activeTab === 'settings'} 
+                        onClick={() => onNavigate('settings')} 
+                        icon={<FaCog />} 
+                        label="Configuración" 
                     />
                 </nav>
 

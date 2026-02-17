@@ -60,20 +60,26 @@ export const CartDrawer = ({ onCheckout }) => {
                     )}
                 </div>
 
-                {/* Footer (Total y Bot�n) */}
+                {/* Footer (Total y Botón) */}
                 <div className='p-6 bg-brand-brown border-t border-brand-brown-light/20'>
                     <div className='flex justify-between items-center mb-4'>
                         <span className='text-gray-400'>Total Estimado</span>
-                        <span className='text-2xl font-display text-brand-orange font-bold'>$\{cartTotal.toFixed(2)}</span>
+                        <span className='text-2xl font-display text-brand-orange font-bold'>${cartTotal.toFixed(2)}</span>
                     </div>
+
                     <button 
                         onClick={() => {
                             setIsCartOpen(false); // Cierra el drawer
                             onCheckout();         // Cambia la vista
                         }}
-                        className='w-full bg-brand-orange text-white py-4 rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-lg shadow-orange-500/20'
+                        disabled={cartItems.length === 0}
+                        className={`w-full py-4 rounded-xl font-bold transition-colors shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2
+                            ${cartItems.length > 0
+                                ? 'bg-brand-orange text-white hover:bg-orange-600 cursor-pointer' 
+                                : 'bg-gray-700 text-gray-500 cursor-not-allowed opacity-70'}
+                        `}
                     >
-                        FINALIZAR COMPRA ?
+                        FINALIZAR COMPRA 🥩
                     </button>
                 </div>
             </div>
