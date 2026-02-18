@@ -1,169 +1,253 @@
 import React, { useState, useEffect } from 'react';
-import { getProducts, getCategories } from '../../services/api';
+import { api } from '../../services/api';
+import { useLocation } from 'react-router-dom';
 import { ProductCard } from '../../components/client/ProductCard';
+import { FaSortAmountDown, FaTimes, FaFilter, FaChevronLeft, FaChevronRight, FaCartPlus, FaInfoCircle } from 'react-icons/fa'; // AÑADIDO FaInfoCircle y FaCartPlus
 import { useCart } from '../../context/CartContext';
-import { FaFilter, FaChevronDown, FaThLarge, FaList, FaSearch } from 'react-icons/fa';
+import { usePagination } from '../../hooks/usePagination'; 
 
-export const CatalogPage = ({ onProductClick, initialSearch = '', initialCategory = 0 }) => {
+export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onProductClick }) => { // RECIBIMOS onProductClick
+    const { addToCart } = useCart();
+    // Estados
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
-    const { addToCart } = useCart();
+    const [loading, setLoading] = useState(true);
     
-    // Estados de Filtros
-    const [priceRange, setPriceRange] = useState(2000); // Rango máximo inicial
-    const [selectedCategory, setSelectedCategory] = useState(initialCategory); 
-    const [searchTerm, setSearchTerm] = useState(initialSearch); // Buscador interno
+    // Filtros
+    // Usamos initialSearch directamente si viene del padre, pero necesitamos estado local para categorías y orden
+    // CORRECCIÓN: Si initialCategory es 0 (que viene de App.jsx por defecto), lo convertimos a 'ALL'
+    const [selectedCategory, setSelectedCategory] = useState((!initialCategory || initialCategory === 0) ? 'ALL' : initialCategory);
+    const [sortBy, setSortBy] = useState('newest'); 
+    
+    // Modal
+    const [quickViewProduct, setQuickViewProduct] = useState(null);
+    const location = useLocation();
 
-    // Actualizar categoría si cambia desde props O URL
+    // Actualizar filtros desde props (Buscador Global y Categorías)
     useEffect(() => {
-        // 1. Prioridad: Props (Navegación interna)
-        if (initialCategory !== 0) {
-            setSelectedCategory(initialCategory);
-        } else {
-            // 2. Fallback: URL (Link directo)
-            // Si initialCategory es 0, miramos si hay algo en la URL
-            const params = new URLSearchParams(window.location.search);
-            const urlCat = params.get('category');
-            if (urlCat) setSelectedCategory(Number(urlCat));
+        // Al recibir una nueva búsqueda o categoría desde fuera, actualizamos
+        if (initialCategory !== undefined) {
+             // Forzar la actualización inmediata si cambia la prop, incluso si es la primera carga
+            setSelectedCategory((!initialCategory || initialCategory === 0) ? 'ALL' : initialCategory);
         }
     }, [initialCategory]);
 
-    // Cargar productos
+    // Cargar Datos
     useEffect(() => {
-        getProducts().then(setProducts).catch(console.error);
-        getCategories().then(data => {
-            // Asegurarnos de que data sea un array
-            if(Array.isArray(data)) setCategories(data);
-        }).catch(console.error);
-    }, []);
+        const fetchData = async () => {
+             try {
+                // Si ya tenemos productos cargados en memoria (ej. caché o contexto global si existiera), no bloquear
+                // pero como es local, hacemos fetch.
+                const [prodRes, catRes] = await Promise.all([
+                    api.get('/products'),
+                    api.get('/categories')
+                ]);
+                
+                // IMPORTANTE: Asegurar que los datos son arrays antes de setear state para evitar crashes
+                const loadedProducts = Array.isArray(prodRes.data) ? prodRes.data : [];
+                setProducts(loadedProducts);
+                setCategories(Array.isArray(catRes.data) ? catRes.data : []);
+                
+                // Leer URL param (?category=X) si existe y tiene prioridad sobre prop
+                const params = new URLSearchParams(location.search);
+                const catId = params.get('category');
+                if (catId) {
+                    setSelectedCategory(Number(catId));
+                } else if (products.length === 0 && Array.isArray(prodRes.data)) {
+                    // Force re-evaluation of filtering logic after products are loaded
+                    // Esto es un truco para asegurar que el filtrado se ejecute con los nuevos datos
+                }
 
-    // Actualizar búsqueda si viene del Navbar
+            } catch (err) { console.error(err); } 
+            finally { setLoading(false); }
+        };
+        fetchData();
+    }, [location]); // Dependencia location para recargar si cambia la URL (navegación básica)
+
+    // FILTRADO Y ORDENAMIENTO
+    const filteredProducts = products.length === 0 ? [] : products
+        .filter(p => {
+            // Usamos initialSearch (que viene del Global Search) directamente aquí
+            const term = initialSearch || ''; 
+            
+            // Lógica de Categoría:
+            // 1. Si es 'ALL' o 0 (default de App.jsx), mostramos todo.
+            // 2. Si es un número (ID), filtramos por ese ID.
+            const isAllCategories = selectedCategory === 'ALL' || selectedCategory === 0;
+            const matchCat = isAllCategories || p.category_id === Number(selectedCategory);
+            
+            const matchSearch = p.name.toLowerCase().includes(term.toLowerCase());
+            return matchCat && matchSearch;
+        })
+        .sort((a, b) => {
+            switch(sortBy) {
+                case 'price-asc': return parseFloat(a.price) - parseFloat(b.price);
+                case 'price-desc': return parseFloat(b.price) - parseFloat(a.price);
+                case 'alpha': return a.name.localeCompare(b.name);
+                case 'newest': return new Date(b.created_at) - new Date(a.created_at);
+                default: return 0;
+            }
+        });
+
+    // PAGINACIÓN
+    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(filteredProducts, 12);
+    const currentProducts = currentData();
+
+    // Resetear a página 1 cuando cambian los filtros
     useEffect(() => {
-        setSearchTerm(initialSearch);
-    }, [initialSearch]);
+        // Solo saltar si hay productos para mostrar (evitar salto innecesario en carga vacía inicial)
+        if (filteredProducts.length > 0) jump(1);
+    }, [initialSearch, selectedCategory, sortBy, filteredProducts.length]); // Añadir length como dependencia clave
 
-    // const categories = ['Todo', 'Res', 'Cerdo', 'Pollo', 'Charcutería', 'Combos']; // ELIMINADO
-
-    // --- LÓGICA DE FILTRADO (EL CEREBRO) ---
-    const filteredProducts = products.filter(product => {
-        // 1. Filtro por Categoría
-        // Usamos comparación laxa (==) para manejar string/number
-        const matchCategory = selectedCategory == 0 || product.category_id == selectedCategory;
-
-        // 2. Filtro por Precio
-        const matchPrice = parseFloat(product.price) <= priceRange;
-
-        // 3. Filtro por Búsqueda (Nombre)
-        const matchSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-
-        return matchCategory && matchPrice && matchSearch;
-    });
 
     return (
-        <div className="min-h-screen bg-brand-brown-dark text-brand-white pt-20 pb-12 font-sans">
-            
-            {/* HEADER DEL CATÁLOGO */}
-            <div className="bg-brand-brown border-b border-brand-brown-light/20 py-8">
-                <div className="container mx-auto px-4 md:px-6">
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                        <h1 className="text-3xl font-display font-bold">Catálogo Premium</h1>
-                        
-                        {/* Buscador Móvil (Solo visible en pantallas pequeñas) */}
-                        <div className="md:hidden w-full relative">
-                            <input 
-                                type="text" 
-                                placeholder="Buscar..." 
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full bg-brand-brown-light/30 rounded-full py-2 pl-10 text-white border border-brand-brown-light/20"
-                            />
-                            <FaSearch className="absolute top-3 left-3 text-brand-gray" />
+        <div className="min-h-screen bg-brand-brown-dark text-brand-white pt-24 pb-12 font-sans">
+            <div className="container mx-auto px-4 md:px-6">
+                
+                <h1 className="text-3xl md:text-5xl font-display font-bold text-center mb-8 animate-fadeIn">Nuestros Cortes</h1>
+
+                {/* --- BARRA DE HERRAMIENTAS (Simplificada) --- */}
+                <div className="bg-brand-brown p-4 rounded-2xl border border-brand-brown-light/20 mb-8 flex flex-wrap gap-4 justify-between items-center sticky top-20 z-20 shadow-xl backdrop-blur-md bg-opacity-95">
+                    
+                    {/* Mensaje de Resultados (Feedback visual) */}
+                    <div className="text-sm font-bold text-brand-orange">
+                        {filteredProducts.length} {filteredProducts.length === 1 ? 'corte encontrado' : 'cortes encontrados'}
+                        {initialSearch && <span className="text-brand-gray ml-2">(Filtrado por: "{initialSearch}")</span>}
+                    </div>
+
+                    {/* Filtros */}
+                    <div className="flex gap-3 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 justify-end">
+                        <div className="relative">
+                            <select 
+                                value={selectedCategory}
+                                onChange={(e) => setSelectedCategory(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
+                                className="appearance-none bg-brand-brown-dark border border-brand-brown-light/30 rounded-full py-2 pl-4 pr-10 text-sm font-bold text-white cursor-pointer hover:border-brand-orange focus:outline-none"
+                            >
+                                <option value="ALL">Todas las Categorías</option>
+                                {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                            </select>
+                            <FaFilter className="absolute right-4 top-3 text-brand-gray pointer-events-none text-xs" />
                         </div>
 
-                        {/* Dropdown de Categorías (Reemplazando botones horizontales) */}
-                        <div className="relative w-full md:w-64">
-                            <select
-                                value={selectedCategory}
-                                onChange={(e) => setSelectedCategory(Number(e.target.value))}
-                                className="w-full appearance-none bg-brand-brown-dark border border-brand-brown-light/30 text-white py-3 px-4 pr-10 rounded-lg outline-none focus:border-brand-orange focus:ring-1 focus:ring-brand-orange transition-all cursor-pointer font-medium shadow-sm hover:border-brand-orange/50"
+                        <div className="relative">
+                            <select 
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value)}
+                                className="appearance-none bg-brand-brown-dark border border-brand-brown-light/30 rounded-full py-2 pl-4 pr-10 text-sm font-bold text-white cursor-pointer hover:border-brand-orange focus:outline-none"
                             >
-                                <option value={0} className="bg-brand-brown">Todas las Categorías</option>
-                                {categories.map(cat => (
-                                    <option key={cat.id} value={cat.id} className="bg-brand-brown">{cat.name}</option>
-                                ))}
+                                <option value="newest">Lo Nuevo</option>
+                                <option value="price-asc">Precio: Bajo a Alto</option>
+                                <option value="price-desc">Precio: Alto a Bajo</option>
+                                <option value="alpha">A - Z</option>
                             </select>
-                            <FaChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-gray pointer-events-none" size={12} />
+                            <FaSortAmountDown className="absolute right-4 top-3 text-brand-gray pointer-events-none text-xs" />
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="container mx-auto px-4 md:px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
-                
-                {/* SIDEBAR DE FILTROS */}
-                <aside className="hidden lg:block space-y-8 pr-4">
-                    <div className="flex justify-between items-center mb-6">
-                        <h3 className="text-xl font-bold flex items-center gap-2">
-                            <FaFilter className="text-brand-orange" size={16} /> Filtros
-                        </h3>
-                        <button 
-                            onClick={() => {setPriceRange(2000); setSelectedCategory('Todo'); setSearchTerm('');}} 
-                            className="text-xs text-brand-orange hover:underline"
-                        >
-                            Limpiar
-                        </button>
-                    </div>
-
-                    {/* Rango de Precio */}
-                    <div>
-                        <h4 className="font-bold mb-4 text-sm uppercase tracking-wider text-brand-gray">Precio Máximo</h4>
-                        <input 
-                            type="range" 
-                            min="0" max="100" // Ajustado a precios reales de carne (0 a 100$)
-                            value={priceRange} 
-                            onChange={(e) => setPriceRange(e.target.value)}
-                            className="w-full h-2 bg-brand-brown-light rounded-lg appearance-none cursor-pointer accent-brand-orange"
-                        />
-                        <div className="flex justify-between text-xs text-brand-gray mt-2">
-                            <span>$0</span>
-                            <span className="text-white font-bold">${priceRange}</span>
-                        </div>
-                    </div>
-                </aside>
-
-                {/* GRILLA DE PRODUCTOS */}
-                <div className="lg:col-span-3">
-                    <div className="flex justify-between items-center mb-6 pb-4 border-b border-brand-brown-light/10">
-                        <p className="text-brand-gray text-sm">Mostrando <span className="text-white font-bold">{filteredProducts.length}</span> cortes</p>
-                    </div>
-
-                    {filteredProducts.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                            {filteredProducts.map(product => (
-                                <div key={product.id} onClick={() => onProductClick(product)} className="cursor-pointer transition-transform hover:scale-[1.02]">
-                                    <ProductCard 
-                                        product={product} 
-                                        onAdd={(e) => {
-                                            if (e) e.stopPropagation(); 
-                                            addToCart(product);
-                                        }} 
-                                    />
-                                </div>
+                {/* --- GRILLA --- */}
+                {loading ? (
+                    <p className="text-center py-20">Cargando parrilla...</p>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 min-h-[400px]">
+                            {currentProducts.map(product => (
+                                <ProductCard 
+                                    key={product.id} 
+                                    product={product} 
+                                    // CORRECCION: Ahora onProductClick activa la Vista Rápida en lugar de navegar
+                                    // Dejamos la navegación real solo para el botón "Info" dentro del modal si se desea
+                                    onProductClick={() => setQuickViewProduct(product)} 
+                                    onQuickView={setQuickViewProduct} 
+                                />
                             ))}
                         </div>
-                    ) : (
-                        <div className="text-center py-20 bg-brand-brown-light/10 rounded-2xl border border-dashed border-brand-brown-light/30">
-                            <p className="text-brand-gray text-lg">No encontramos cortes con esos filtros 🥩</p>
-                            <button 
-                                onClick={() => {setPriceRange(2000); setSelectedCategory('Todo'); setSearchTerm('');}}
-                                className="mt-4 text-brand-orange font-bold hover:underline"
-                            >
-                                Ver todos los productos
-                            </button>
-                        </div>
-                    )}
-                </div>
+
+                        {/* --- CONTROLES DE PAGINACIÓN --- */}
+                        {maxPage > 1 && (
+                            <div className="flex justify-center items-center gap-4 mt-12">
+                                <button 
+                                    onClick={prev} 
+                                    disabled={currentPage === 1}
+                                    className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                                >
+                                    <FaChevronLeft />
+                                </button>
+                                <span className="text-lg font-bold">Página {currentPage} de {maxPage}</span>
+                                <button 
+                                    onClick={next} 
+                                    disabled={currentPage === maxPage}
+                                    className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
+                        )}
+                    </>
+                )}
+                
+                {!loading && filteredProducts.length === 0 && (
+                    <div className="text-center py-20 text-brand-gray">
+                        <p className="text-xl">No hay cortes con esos filtros 🥩</p>
+                        {/* Al limpiar, reseteamos categoría a 'ALL' explícitamente */}
+                        <button onClick={() => {setSelectedCategory('ALL')}} className="mt-4 text-brand-orange hover:underline">Ver todo</button>
+                    </div>
+                )}
             </div>
+
+            {/* --- MODAL VISTA RÁPIDA --- */}
+            {quickViewProduct && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setQuickViewProduct(null)}>
+                    <div className="bg-brand-brown border border-brand-brown-light/30 rounded-3xl overflow-hidden max-w-4xl w-full flex flex-col md:flex-row shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                        
+                        <button onClick={() => setQuickViewProduct(null)} className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-red-500 text-white p-2 rounded-full transition-colors"><FaTimes /></button>
+
+                        <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-800" onClick={e => e.stopPropagation()}>
+                            <img src={quickViewProduct.image_url} alt={quickViewProduct.name} className="w-full h-full object-cover" />
+                        </div>
+
+                        <div className="p-8 md:w-1/2 flex flex-col relative" onClick={e => e.stopPropagation()}>
+                            <h2 className="text-3xl font-display font-bold mb-2 text-white">{quickViewProduct.name}</h2>
+                            <div className="flex items-center gap-3 mb-4">
+                                <span className={`text-3xl font-bold ${quickViewProduct.compare_price > quickViewProduct.price ? 'text-green-400' : 'text-brand-orange'}`}>
+                                    ${Number(quickViewProduct.price).toFixed(2)}
+                                </span>
+                                {quickViewProduct.compare_price && (
+                                    <span className="text-gray-500 line-through text-lg">${quickViewProduct.compare_price}</span>
+                                )}
+                            </div>
+                            
+                            <p className="text-gray-300 mb-6 leading-relaxed flex-1">{quickViewProduct.description}</p>
+                            
+                            <div className="mt-auto flex gap-3">
+                                <button 
+                                    onClick={(e) => { 
+                                        e.stopPropagation(); 
+                                        e.preventDefault();
+                                        
+                                        // Añadir al carrito primero
+                                        try {
+                                            const productToAdd = { ...quickViewProduct };
+                                            addToCart(productToAdd);
+                                        } catch (err) {
+                                            console.error("Error al añadir al carrito:", err);
+                                        }
+
+                                        // Pequeño delay para cerrar el modal para feedback visual y asegurar ejecución
+                                        setTimeout(() => {
+                                            setQuickViewProduct(null); 
+                                        }, 100);
+                                    }}
+                                    className="flex-1 bg-brand-orange hover:bg-orange-600 text-white py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={quickViewProduct.stock_status === 'OUT_OF_STOCK'}
+                                >
+                                    {quickViewProduct.stock_status === 'OUT_OF_STOCK' ? 'Agotado' : <><FaCartPlus /> Agregar al Carrito</>}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

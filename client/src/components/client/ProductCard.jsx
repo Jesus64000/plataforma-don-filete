@@ -1,58 +1,83 @@
-// client/src/components/client/ProductCard.jsx
 import React from 'react';
 import { useCart } from '../../context/CartContext';
-import { FaCartPlus, FaBan } from 'react-icons/fa'; // Icono de prohibido
+import { FaCartPlus, FaBan, FaEye, FaStopwatch } from 'react-icons/fa';
 
-export const ProductCard = ({ product }) => {
+export const ProductCard = ({ product, onQuickView, onProductClick }) => { // onProductClick añadido
     const { addToCart } = useCart();
     
-    // Verificamos si está agotado
+    // Lógica Simple: Solo miramos si está marcado como AGOTADO
     const isOutOfStock = product.stock_status === 'OUT_OF_STOCK';
 
+    // Lógica de Etiquetas (Badges)
+    const isNew = (new Date() - new Date(product.created_at)) / (1000 * 3600 * 24) < 7; // Menos de 7 días
+    const isOnSale = product.compare_price && parseFloat(product.compare_price) > parseFloat(product.price);
+    
+    // Calcular porcentaje de descuento
+    const discount = isOnSale ? Math.round(((product.compare_price - product.price) / product.compare_price) * 100) : 0;
+
     return (
-        <div className={`bg-brand-brown rounded-2xl border transition-all hover:-translate-y-1 hover:shadow-2xl flex flex-col h-full relative overflow-hidden ${isOutOfStock ? 'border-red-500/30 opacity-80' : 'border-brand-brown-light/20 hover:border-brand-orange'}`}>
+        <div className={`bg-brand-brown rounded-2xl border transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl flex flex-col h-full relative group overflow-hidden ${isOutOfStock ? 'border-red-500/30 opacity-75' : 'border-brand-brown-light/20 hover:border-brand-orange'}`}>
             
-            {/* OVERLAY DE AGOTADO (Capa gris encima si no hay stock) */}
-            {isOutOfStock && (
-                <div className="absolute inset-0 bg-brand-brown-dark/60 z-10 flex items-center justify-center backdrop-blur-[2px]">
-                    <span className="bg-red-600 text-white px-4 py-2 rounded-full font-bold uppercase tracking-widest text-sm shadow-xl transform -rotate-12 border-2 border-white/20">
-                        Agotado
+            {/* --- BADGES (Etiquetas) --- */}
+            <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
+                {isOutOfStock && <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider shadow-sm">Agotado</span>}
+                
+                {!isOutOfStock && isNew && (
+                    <span className="bg-green-500 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
+                        <FaStopwatch/> Nuevo
                     </span>
+                )}
+            </div>
+            
+            {/* Etiqueta de Oferta (Derecha) */}
+            {isOnSale && !isOutOfStock && (
+                <div className="absolute top-2 right-2 z-10 bg-brand-orange text-white text-xs font-bold w-10 h-10 flex items-center justify-center rounded-full shadow-lg border-2 border-brand-brown-dark transform rotate-12">
+                    -{discount}%
                 </div>
             )}
 
-            {/* Imagen */}
-            <div className="aspect-square relative bg-gray-800">
+            {/* --- IMAGEN CON VISTA RÁPIDA --- */}
+            {/* Si existe onProductClick, navegar al detalle. Si no, usar QuickView. */}
+            <div className="aspect-square relative bg-gray-800 overflow-hidden cursor-pointer" onClick={() => onProductClick ? onProductClick(product) : onQuickView(product)}>
                 <img 
                     src={product.image_url} 
                     alt={product.name} 
-                    className={`w-full h-full object-cover transition-transform duration-500 ${isOutOfStock ? 'grayscale' : 'hover:scale-110'}`} 
+                    className={`w-full h-full object-cover transition-transform duration-700 ${isOutOfStock ? 'grayscale' : 'group-hover:scale-110'}`} 
                 />
+                
+                {/* Botón Flotante Vista Rápida (Solo Desktop) */}
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
+                    <button 
+                         onClick={(e) => { e.stopPropagation(); onQuickView(product); }} 
+                         className="bg-white text-brand-brown-dark px-4 py-2 rounded-full font-bold text-sm flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-transform hover:bg-brand-orange hover:text-white"
+                    >
+                        <FaEye /> Vista Rápida
+                    </button>
+                </div>
             </div>
 
-            {/* Info */}
-            <div className="p-4 flex flex-col flex-1">
-                <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-bold text-white text-lg leading-tight line-clamp-2">{product.name}</h3>
-                </div>
-                <p className="text-brand-gray text-xs line-clamp-2 mb-4 flex-1">{product.description}</p>
+            {/* --- INFO --- */}
+            <div className="p-4 flex flex-col flex-1 cursor-pointer" onClick={() => onProductClick && onProductClick(product)}>
+                <h3 className="font-bold text-white text-lg leading-tight line-clamp-1 mb-1" title={product.name}>{product.name}</h3>
+                <p className="text-brand-gray text-xs line-clamp-2 mb-3">{product.description}</p>
                 
-                <div className="flex justify-between items-center mt-auto pt-4 border-t border-brand-brown-light/10">
+                <div className="mt-auto pt-3 border-t border-brand-brown-light/10 flex justify-between items-center" onClick={(e) => e.stopPropagation()}>{/* Evitar click al añadir al carrito */}
                     <div>
-                        <span className="text-xs text-brand-gray block uppercase">Precio / {product.unit_type}</span>
-                        <span className={`text-xl font-display font-bold ${isOutOfStock ? 'text-gray-500 line-through' : 'text-brand-orange'}`}>
-                            ${Number(product.price).toFixed(2)}
-                        </span>
+                        {/* Precio Anterior Tachado */}
+                        {isOnSale && <span className="text-xs text-gray-500 line-through block">${product.compare_price}</span>}
+                        
+                        <div className="flex items-baseline gap-1">
+                            <span className={`text-xl font-display font-bold ${isOnSale ? 'text-green-400' : 'text-brand-orange'}`}>
+                                ${Number(product.price).toFixed(2)}
+                            </span>
+                        </div>
                     </div>
 
-                    {/* Botón condicional */}
                     <button 
                         onClick={() => !isOutOfStock && addToCart(product)}
                         disabled={isOutOfStock}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors shadow-lg ${
-                            isOutOfStock 
-                            ? 'bg-gray-700 text-gray-400 cursor-not-allowed' 
-                            : 'bg-brand-orange text-white hover:bg-white hover:text-brand-orange'
+                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg active:scale-95 ${
+                            isOutOfStock ? 'bg-gray-700 text-gray-500 cursor-not-allowed' : 'bg-brand-orange text-white hover:bg-white hover:text-brand-orange'
                         }`}
                     >
                         {isOutOfStock ? <FaBan /> : <FaCartPlus />}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { usePagination } from '../../hooks/usePagination';
 
 export const AdminProducts = ({ onBack }) => {
     const [products, setProducts] = useState([]);
@@ -134,6 +135,13 @@ export const AdminProducts = ({ onBack }) => {
         return matchesSearch && matchesCategory;
     });
 
+    // Paginación
+    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(filteredProducts, 10);
+    const currentProducts = currentData();
+
+    // Resetear a página 1 al filtrar
+    useEffect(() => { jump(1); }, [searchTerm, categoryFilter]);
+
     return (
         <div className="font-sans text-brand-white">
             
@@ -200,7 +208,7 @@ export const AdminProducts = ({ onBack }) => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-brand-brown-light/10 text-sm">
-                            {filteredProducts.map(product => (
+                            {currentProducts.map(product => (
                                 <tr key={product.id} className="hover:bg-brand-brown-light/5 group transition-colors">
                                     <td className="px-6 py-4 flex items-center gap-4">
                                         <div className="w-12 h-12 rounded-lg bg-brand-brown-dark overflow-hidden relative border border-brand-brown-light/20">
@@ -244,7 +252,7 @@ export const AdminProducts = ({ onBack }) => {
             ) : (
                 /* VISTA GRID (NUEVA) */
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                    {filteredProducts.map(product => (
+                    {currentProducts.map(product => (
                         <div key={product.id} className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 overflow-hidden group hover:border-brand-orange/50 transition-all hover:-translate-y-1 hover:shadow-2xl relative">
                             <div className="aspect-square relative">
                                 <img src={product.image_url} className="w-full h-full object-cover" />
@@ -265,6 +273,27 @@ export const AdminProducts = ({ onBack }) => {
                             </div>
                         </div>
                     ))}
+                </div>
+            )}
+
+            {/* CONTROLES DE PAGINACIÓN */}
+            {filteredProducts.length > 0 && maxPage > 1 && (
+                <div className="flex justify-center items-center gap-4 mt-8">
+                    <button 
+                        onClick={prev} 
+                        disabled={currentPage === 1}
+                        className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                    >
+                        <FaChevronLeft />
+                    </button>
+                    <span className="text-lg font-bold">Página {currentPage} de {maxPage}</span>
+                    <button 
+                        onClick={next} 
+                        disabled={currentPage === maxPage}
+                        className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                    >
+                        <FaChevronRight />
+                    </button>
                 </div>
             )}
 

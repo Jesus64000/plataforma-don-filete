@@ -14,13 +14,13 @@ exports.getAllProducts = async (req, res) => {
 
 // 2. CREAR PRODUCTO (Con Imagen)
 exports.createProduct = async (req, res) => {
-    const { name, description, price, category_id, unit_type, is_featured } = req.body;
+    const { name, description, price, category_id, unit_type, is_featured, compare_price } = req.body;
     const image_url = req.file ? `http://localhost:3001/uploads/${req.file.filename}` : null;
 
     try {
         const [result] = await pool.query(
-            'INSERT INTO products (name, description, price, category_id, unit_type, image_url, stock_status, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [name, description, price, category_id || 1, unit_type || 'KG', image_url, 'AVAILABLE', is_featured ? 1 : 0]
+            'INSERT INTO products (name, description, price, category_id, unit_type, image_url, stock_status, is_featured, compare_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [name, description, price, category_id || 1, unit_type || 'KG', image_url, 'AVAILABLE', is_featured ? 1 : 0, compare_price || null]
         );
         res.status(201).json({ message: 'Producto creado 🥩', id: result.insertId });
     } catch (error) {
@@ -31,7 +31,7 @@ exports.createProduct = async (req, res) => {
 // 3. ACTUALIZAR PRODUCTO
 exports.updateProduct = async (req, res) => {
     const { id } = req.params;
-    const { name, description, price, category_id, unit_type, is_featured } = req.body;
+    const { name, description, price, category_id, unit_type, is_featured, compare_price } = req.body;
     
     try {
         // Log para depuración
@@ -52,14 +52,14 @@ exports.updateProduct = async (req, res) => {
         }
 
         // Construir Query Dinámica (solo actualiza lo que enviamos)
-        let query = 'UPDATE products SET name=?, description=?, price=?, category_id=?, unit_type=?, is_featured=?';
+        let query = 'UPDATE products SET name=?, description=?, price=?, category_id=?, unit_type=?, is_featured=?, compare_price=?';
         
         // CORRECCIÓN DOCTOR: Convertir explícitamente a número para evitar problemas con booleanos o strings "false"/"true"
         // Si viene "0", "", "false" o undefined -> será 0
         // Si viene "1", "true", "on" -> será 1
         const featuredValue = (is_featured == 1 || is_featured === 'true' || is_featured === true) ? 1 : 0;
         
-        let params = [name, description, price, category_id, unit_type, featuredValue];
+        let params = [name, description, price, category_id, unit_type, featuredValue, compare_price || null];
 
         if (newImageUrl) {
             query += ', image_url=?';

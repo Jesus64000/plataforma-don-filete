@@ -20,6 +20,11 @@ export const CartProvider = ({ children }) => {
 
     // 3. Función: Agregar al Carrito
     const addToCart = (product) => {
+        if (!product || !product.id) {
+            console.error("Intento de agregar producto inválido al carrito", product);
+            return;
+        }
+
         setCartItems(prev => {
             const existing = prev.find(item => item.id === product.id);
             if (existing) {

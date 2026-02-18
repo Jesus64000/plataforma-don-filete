@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint, FaUser, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint, FaUser, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import jsPDF from 'jspdf';
+import { usePagination } from '../../hooks/usePagination';
 
 export const AdminOrders = () => {
     const [orders, setOrders] = useState([]);
@@ -76,6 +77,12 @@ export const AdminOrders = () => {
         } catch (error) { console.error(error); }
     };
 
+    // Paginación
+    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(orders, 10);
+    const currentOrders = currentData();
+
+    useEffect(() => { jump(1); }, [filters]);
+    
     // --- FUNCIÓN DE IMPRESIÓN (TICKET TÉRMICO 80mm) ---
     const printOrderTicket = (order, items) => {
         const doc = new jsPDF({
@@ -220,7 +227,7 @@ export const AdminOrders = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-brand-brown-light/10">
-                                {orders.map(order => (
+                                {currentOrders.map(order => (
                                     <tr key={order.id} className={`hover:bg-brand-brown-light/5 transition-colors cursor-pointer ${selectedOrder?.id === order.id ? 'bg-brand-brown-light/10' : ''}`} onClick={() => handleViewDetails(order)}>
                                         <td className="px-6 py-4 font-mono font-bold text-brand-orange text-sm">{order.order_code}</td>
                                         <td className="px-6 py-4 text-xs text-brand-gray">
@@ -255,6 +262,27 @@ export const AdminOrders = () => {
                         </table>
                     </div>
                     {orders.length === 0 && !loading && <p className="text-center py-10 text-brand-gray">No hay pedidos registrados.</p>}
+                    
+                    {/* PAGINACIÓN */}
+                    {orders.length > 0 && maxPage > 1 && (
+                        <div className="flex justify-center items-center gap-4 py-4 border-t border-brand-brown-light/10">
+                            <button 
+                                onClick={prev} 
+                                disabled={currentPage === 1}
+                                className="p-3 bg-brand-brown-dark/50 border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown-dark/50 transition-colors"
+                            >
+                                <FaChevronLeft />
+                            </button>
+                            <span className="text-sm font-bold text-brand-gray">Pag {currentPage} / {maxPage}</span>
+                            <button 
+                                onClick={next} 
+                                disabled={currentPage === maxPage}
+                                className="p-3 bg-brand-brown-dark/50 border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown-dark/50 transition-colors"
+                            >
+                                <FaChevronRight />
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* DETALLE LATERAL */}

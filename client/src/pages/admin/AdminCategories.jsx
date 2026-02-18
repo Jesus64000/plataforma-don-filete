@@ -4,7 +4,7 @@ import {
     FaPlus, FaTrash, FaEdit, FaTimes, FaTag, FaDrumstickBite, FaHamburger, FaBacon, FaFish, 
     FaLeaf, FaCarrot, FaPepperHot, FaLemon, FaWineBottle, FaCheese, FaFire, FaGlassCheers, 
     FaShoppingBag, FaUtensils, FaPizzaSlice, FaIceCream, FaCoffee, FaBeer, FaCocktail, 
-    FaAppleAlt, FaBreadSlice, FaEgg, FaHotdog, FaSearch, FaSnowflake
+    FaAppleAlt, FaBreadSlice, FaEgg, FaHotdog, FaSearch, FaSnowflake, FaChevronLeft, FaChevronRight 
 } from 'react-icons/fa';
 import { 
     GiSteak, GiMeat, GiChickenOven, GiSausage, GiBarbecue, GiKnifeFork, GiCow, GiPig, 
@@ -12,6 +12,7 @@ import {
     GiShrimp, GiSquid, GiMilkCarton, GiWaterBottle, GiCupcake, GiCakeSlice,
     GiGrapes, GiBanana, GiPineapple, GiOrangeSlice, GiSaltShaker, GiCampfire
 } from 'react-icons/gi';
+import { usePagination } from '../../hooks/usePagination';
 
 // Mapa ampliado de íconos disponibles
 const AVAILABLE_ICONS = [
@@ -100,6 +101,10 @@ export const AdminCategories = ({ onBack }) => {
     };
 
     useEffect(() => { fetchCategories(); }, []);
+    
+    // Paginación de categorías
+    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(categories, 8);
+    const currentCategories = currentData();
 
     // Guardar (Crear o Editar)
     const handleSubmit = async (e) => {
@@ -245,7 +250,7 @@ export const AdminCategories = ({ onBack }) => {
                 <div className="lg:col-span-2 space-y-3">
                     {categories.length === 0 && <p className="text-brand-gray text-center py-10">No hay categorías activas.</p>}
                     
-                    {categories.map(cat => (
+                    {currentCategories.map(cat => (
                         <div key={cat.id} className={`bg-brand-brown p-4 rounded-xl border flex justify-between items-center group transition-all shadow-md hover:shadow-lg ${editingId === cat.id ? 'border-brand-orange bg-brand-orange/10' : 'border-brand-brown-light/10 hover:border-brand-orange/50'}`}>
                             <div className="flex items-center gap-4">
                                 <div className="w-10 h-10 rounded-full bg-brand-brown-dark border border-brand-brown-light/20 flex items-center justify-center text-brand-orange text-xl shadow-inner">
@@ -261,6 +266,27 @@ export const AdminCategories = ({ onBack }) => {
                             </div>
                         </div>
                     ))}
+
+                    {/* PAGINACIÓN */}
+                    {categories.length > 0 && maxPage > 1 && (
+                        <div className="flex justify-center items-center gap-4 pt-4 mt-2">
+                            <button 
+                                onClick={prev} 
+                                disabled={currentPage === 1}
+                                className="p-2 bg-brand-brown-dark/50 border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-30 disabled:hover:bg-brand-brown-dark transition-colors"
+                            >
+                                <FaChevronLeft size={12}/>
+                            </button>
+                            <span className="text-xs font-bold text-brand-gray">Pag {currentPage} / {maxPage}</span>
+                            <button 
+                                onClick={next} 
+                                disabled={currentPage === maxPage}
+                                className="p-2 bg-brand-brown-dark/50 border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-30 disabled:hover:bg-brand-brown-dark transition-colors"
+                            >
+                                <FaChevronRight size={12}/>
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
