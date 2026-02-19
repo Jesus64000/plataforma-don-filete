@@ -8,7 +8,7 @@ import {
     FaUtensils, FaCarrot, FaLemon, FaAppleAlt, FaBeer, FaCocktail, FaPizzaSlice, 
     FaIceCream, FaCoffee, FaBreadSlice, FaEgg, FaHotdog, FaSnowflake, 
     FaPlayCircle, FaMapMarkerAlt, FaPhone, FaEnvelope, 
-    FaFacebook, FaInstagram, FaTiktok // Added Brand Icons
+    FaFacebook, FaInstagram, FaTiktok, FaTimes, FaCartPlus // Added missing icons for modal
 } from 'react-icons/fa';
 import { 
     GiMeat, GiSteak, GiChickenOven, GiSausage, GiBarbecue, GiBroccoli, GiCow, GiPig, 
@@ -297,6 +297,7 @@ const MainContent = () => {
     const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
     const [storeConfig, setStoreConfig] = useState({ is_open: true }); // Nuevo Estado Global
+    const [quickViewProduct, setQuickViewProduct] = useState(null); // Estado para modal de vista rápida
     const { addToCart } = useCart();
 
     // Verificar sesión al inicio
@@ -559,13 +560,14 @@ const MainContent = () => {
                     ) : (
                         <div className='flex gap-6 overflow-x-auto pb-8 no-scrollbar snap-x snap-mandatory'>
                             {bestSellers.map(product => (
-                                <div key={product.id} onClick={() => navigateTo('product-detail', product)} className='cursor-pointer w-[280px] md:w-[320px] shrink-0 snap-start'>
+                                <div key={product.id} onClick={() => setQuickViewProduct(product)} className='cursor-pointer w-[280px] md:w-[320px] shrink-0 snap-start'>
                                     <ProductCard 
                                         product={product} 
                                         onAdd={(e) => {
                                             if (e) e.stopPropagation();
                                             addToCart(product);
                                         }} 
+                                        onQuickView={setQuickViewProduct}
                                     />
                                 </div>
                             ))}
@@ -607,6 +609,48 @@ const MainContent = () => {
                         </div>
                     </div>
                 </section>
+
+                {/* --- MODAL VISTA RÁPIDA (Reutilizado del Catálogo) --- */}
+                {quickViewProduct && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setQuickViewProduct(null)}>
+                        <div className="bg-brand-brown border border-brand-brown-light/30 rounded-3xl overflow-hidden max-w-4xl w-full flex flex-col md:flex-row shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                            
+                            <button onClick={() => setQuickViewProduct(null)} className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-red-500 text-white p-2 rounded-full transition-colors"><FaTimes /></button>
+
+                            <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-800" onClick={e => e.stopPropagation()}>
+                                <img src={quickViewProduct.image_url} alt={quickViewProduct.name} className="w-full h-full object-cover" />
+                            </div>
+
+                            <div className="p-8 md:w-1/2 flex flex-col relative" onClick={e => e.stopPropagation()}>
+                                <h2 className="text-3xl font-display font-bold mb-2 text-white">{quickViewProduct.name}</h2>
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className={`text-3xl font-bold ${quickViewProduct.compare_price > quickViewProduct.price ? 'text-green-400' : 'text-brand-orange'}`}>
+                                        ${Number(quickViewProduct.price).toFixed(2)}
+                                    </span>
+                                    {quickViewProduct.compare_price && (
+                                        <span className="text-gray-500 line-through text-lg">${quickViewProduct.compare_price}</span>
+                                    )}
+                                </div>
+                                
+                                <p className="text-gray-300 mb-6 leading-relaxed flex-1">{quickViewProduct.description}</p>
+                                
+                                <div className="mt-auto flex gap-3">
+                                    <button 
+                                        onClick={(e) => { 
+                                            e.stopPropagation(); 
+                                            addToCart(quickViewProduct);
+                                            setTimeout(() => setQuickViewProduct(null), 100);
+                                        }}
+                                        className="flex-1 bg-brand-orange hover:bg-orange-600 text-white py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={quickViewProduct.stock_status === 'OUT_OF_STOCK'}
+                                    >
+                                        {quickViewProduct.stock_status === 'OUT_OF_STOCK' ? 'Agotado' : <><FaCartPlus /> Agregar al Carrito</>}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </main>
         );
     }
