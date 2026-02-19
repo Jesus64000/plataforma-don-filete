@@ -18,12 +18,13 @@ El proyecto consta de dos partes principales:
 *   **Integración WhatsApp:** Generación de mensajes pre-llenados para finalizar la compra.
 *   **Comprobantes PDF:** Descarga automática de tickets de pedido.
 
-### 🛠 Para Administradores
-*   **Dashboard:** Métricas clave en tiempo real.
-*   **Gestión de Inventario:** CRUD completo de productos y categorías con iconos personalizados.
-*   **Gestión de Pedidos:** Flujo de cambio de estados (Pendiente -> Confirmado -> Entregado), impresión de tickets térmicos (80mm) y detalles de cliente.
-*   **Cartera de Clientes:** Base de datos de usuarios con historial y búsqueda avanzada.
-*   **Configuración Global:** Ajuste de textos, colores, banners y número de contacto desde el panel.
+### 🛠 Para Administradores y Empleados
+*   **Dashboard:** Métricas clave en tiempo real y accesos rápidos.
+*   **Gestión de Inventario:** CRUD completo de productos y categorías.
+*   **Gestión de Pedidos:** Flujo de cambio de estados (Pendiente -> Confirmado -> Entregado).
+*   **Roles Diferenciados:** Acceso completo para Dueños/Admins y acceso operativo restringido para Empleados (sin configuración sensible).
+*   **Panel Responsivo:** Interfaz adaptable a móviles para gestión en movimiento (con menú lateral deslizable).
+*   **Configuración Global:** Ajuste de textos y contacto (Solo Admins).
 
 ## 📦 Tecnologías Utilizadas
 

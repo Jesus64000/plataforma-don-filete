@@ -25,8 +25,16 @@ El sistema implementa un Control de Acceso Basado en Roles (RBAC) simplificado.
     *   `/orders/mine`: Ver solo su historial de pedidos.
     *   Crear pedidos nuevos.
 
-### 2. Rol: ADMIN (Administrador)
-*   **Acceso:** Todo lo del Cliente + Panel Administrativo.
+### 2. Rol: EMPLOYEE (Empleado)
+*   **Acceso:** Panel Administrativo (limitado).
+*   **Capacidades Exclusivas:**
+    *   **Redirección Automática:** Al iniciar sesión, el sistema redirige automáticamente al empleado al Dashboard, omitiendo la tienda pública.
+    *   Gestión de **Inventario (Productos)**: Ver, crear y editar items.
+    *   Gestión de **Pedidos**: Ver listado y cambiar estados (Confirmar, Completar).
+    *   *Restricción:* No tiene acceso a configuración global ni gestión de usuarios avanzados (dependiendo de la configuración específica).
+
+### 3. Rol: ADMIN (Administrador)
+*   **Acceso:** Todo lo del Cliente + Panel Administrativo Completo.
 *   **Capacidades Exclusivas:**
     *   Dashboard de métricas.
     *   Crear/Editar/Borrar Productos y Categorías.
@@ -35,12 +43,21 @@ El sistema implementa un Control de Acceso Basado en Roles (RBAC) simplificado.
     *   Acceso a la lista de usuarios.
     *   Modificar configuración global del sitio.
 
-## 🔒 Protección de Rutas (Middleware)
+## 🔒 Protección de Rutas (Frontend & Middleware)
 
-En el backend (`server/middlewares/authMiddleware.js`), existen funciones que interceptan las peticiones:
+### En el Backend (`server/middlewares/authMiddleware.js`)
+Existen funciones que interceptan las peticiones:
+*   `verifyToken`: Decodifica el JWT.
+*   `isAdmin`: Verifica `req.user.role === 'ADMIN'`.
+*   *(Nuevo)* Control de roles específicos en endpoints de productos/pedidos para permitir acceso a `EMPLOYEE`.
 
-*   `verifyToken`: Decodifica el JWT y adjunta el usuario a la `req`. Si falla, devuelve 401 Unauthorized.
-*   `isAdmin`: Verifica que `req.user.role === 'ADMIN'`. Si no, devuelve 403 Forbidden.
+### En el Frontend (`client/src/App.jsx`)
+*   **Redirección por Rol:**
+    *   Si el usuario es `EMPLOYEE`, el login exitoso lo redirige a `/admin-dashboard`.
+    *   Los enlaces de perfil en la navegación también redirigen al panel administrativo para este rol.
+*   **Guardias de Ruta (`AdminRoute`):**
+    *   Protege las rutas `/admin/*`.
+    *   Verifica si el usuario tiene rol `ADMIN` o `EMPLOYEE` (según la sección) antes de renderizar el componente.
 
 ## 🔑 Manejo de Contraseñas
 

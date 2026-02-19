@@ -3,10 +3,20 @@
 Esta breve guía explica las funcionalidades clave disponibles para el administrador del sistema.
 
 ## 1. Acceso al Panel
-Para ingresar, inicia sesión con una cuenta que tenga rol de **Administrador**.
-Una vez logueado, verás un botón o enlace en la barra de navegación para acceder al **Dashboard**.
+Para ingresar, inicia sesión con una cuenta que tenga rol de **Administrador** o **Empleado**.
+- **Administrador**: Tendrá acceso completo a todas las secciones.
+- **Empleado**: Al iniciar sesión, será redirigido automáticamente al panel (Dashboard), con acceso restringido a las áreas operativas (Pedidos y Productos).
 
-## 2. Dashboard (Tablero Principal)
+Una vez logueado, verás un indicador visual en el menú lateral ("Panel Admin" o "Panel Empleado").
+
+## 2. Uso en Dispositivos Móviles
+El panel administrativo ahora es totalmente responsivo (adaptable a celulares y tablets).
+- **Menú de Navegación**: En pantallas pequeñas, el menú lateral se oculta automáticamente.
+    - Pulsa el botón de **Menú (Hamburguesa ☰)** en la esquina superior izquierda para desplegar las opciones.
+    - Al seleccionar una opción, el menú se cerrará automáticamente para dejar espacio al contenido.
+- **Tablas y Listados**: Las vistas de productos y pedidos se ajustan al ancho de la pantalla para facilitar la lectura sin desplazamiento horizontal excesivo.
+
+## 3. Dashboard (Tablero Principal)
 Aquí encontrarás un resumen rápido del estado del negocio:
 *   **Ventas Totales:** Suma del dinero ingresado.
 *   **Pedidos Totales:** Conteo de transacciones.

@@ -28,17 +28,23 @@ El proyecto sigue una arquitectura **Cliente-Servidor (Client-Server)** desacopl
 ```
 src/
 ├── assets/          # Imágenes estáticas, logos, fuentes
-├── components/      # Componentes UI reutilizables (Botones, Inputs, Cards)
-├── hooks/           # Lógica reutilizable (useAuth, usePagination)
-├── layouts/         # Plantillas de diseño (AdminLayout, PublicLayout)
-├── pages/           # Vistas principales de la aplicación
-│   ├── admin/       # Vistas protegidas (Dashboard, Productos, Usuarios)
-│   ├── client/      # (Deprecado/Refactorizado)
-│   └── public/      # Vistas públicas (Login, Catálogo, Checkout)
-├── services/        # Configuración de Axios y endpoints API
-├── context/         # Contextos de React (AuthContext, CartContext)
-└── utils/           # Funciones auxiliares y formateadores
+├── components/      # Componentes UI reutilizables
+│   ├── admin/       # Componentes específicos del panel (Tablas, Formularios)
+│   ├── client/      # Componentes de la tienda (ProductCard, CartDrawer)
+│   ├── common/      # Botones, Inputs genéricos
+│   └── layout/      # Elementos estructurales (Navbar, Sidebar)
+├── context/         # Estado global (CartContext, AuthContext)
+├── hooks/           # Lógica reutilizable (usePagination)
+├── pages/           # Vistas principales
+│   ├── admin/       # Panel Administrativo (AdminLayout, Dashboard, Productos)
+│   └── public/      # Tienda Pública (Catálogo, Checkout, Login)
+├── services/        # Configuración de Axios (api.js)
+└── utils/           # Ayudantes (pdfGenerator.js)
 ```
+
+### Estilizado y Responsividad
+*   **Tailwind CSS:** Se utiliza para todo el estilizado.
+*   **Mobile First:** El diseño del panel administrativo (`AdminLayout`) utiliza clases utilitarias (`md:hidden`, `md:flex`) para adaptar la navegación (Sidebar vs Drawer) a dispositivos móviles.
 
 ### `/server` (Backend)
 ```
