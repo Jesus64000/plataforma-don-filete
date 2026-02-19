@@ -1,9 +1,120 @@
 const pool = require('../config/db');
+const bcrypt = require('bcryptjs');
 
 exports.getAllUsers = async (req, res) => {
     try {
-        const [rows] = await pool.query('SELECT id, full_name, email, role, created_at FROM users WHERE role = "CUSTOMER" ORDER BY created_at DESC');
+        const [rows] = await pool.query('SELECT id, full_name, email, role, created_at, identification_id, phone FROM users WHERE role = "CUSTOMER" ORDER BY created_at DESC');
         res.json(rows);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// OBTENER DETALLES DE USUARIO (ADMIN)
+exports.getUserDetails = async (req, res) => {
+    const { id } = req.params;
+    try {
+        // 1. Datos del usuario
+        const [users] = await pool.query(
+            'SELECT id, full_name, email, phone, identification_id as ci, address, role, created_at FROM users WHERE id = ?', 
+            [id]
+        );
+        
+        if (users.length === 0) return res.status(404).json({ message: 'Usuario no encontrado' });
+        const user = users[0];
+
+        // 2. Pedidos del usuario
+        const [orders] = await pool.query(
+            'SELECT id, order_code, status, total_amount, created_at FROM orders WHERE user_id = ? ORDER BY created_at DESC',
+            [id]
+        );
+
+        res.json({ ...user, orders });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// --- GESTIÓN DE EMPLEADOS ---
+
+// LISTAR EMPLEADOS
+exports.getEmployees = async (req, res) => {
+    try {
+        const [rows] = await pool.query(
+            "SELECT id, full_name, email, role, created_at FROM users WHERE role IN ('ADMIN', 'EMPLOYEE') ORDER BY created_at DESC"
+        );
+        res.json(rows);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// CREAR EMPLEADO
+exports.createEmployee = async (req, res) => {
+    const { full_name, email, password, role } = req.body;
+
+    if (!['ADMIN', 'EMPLOYEE'].includes(role)) {
+        return res.status(400).json({ message: 'Rol inválido' });
+    }
+
+    try {
+        // Verificar existencia
+        const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
+        if (existing.length > 0) return res.status(400).json({ message: 'El correo ya está registrado' });
+
+        // Hash password
+        const salt = await bcrypt.genSalt(10);
+        const hash = await bcrypt.hash(password, salt);
+
+        await pool.query(
+            'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+            [full_name, email, hash, role]
+        );
+
+        res.status(201).json({ message: 'Empleado creado exitosamente' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// ACTUALIZAR EMPLEADO
+exports.updateEmployee = async (req, res) => {
+    const { id } = req.params;
+    const { full_name, email, role, password } = req.body;
+
+    try {
+        let query = 'UPDATE users SET full_name = ?, email = ?, role = ?';
+        let params = [full_name, email, role];
+
+        if (password && password.trim() !== '') {
+            const salt = await bcrypt.genSalt(10);
+            const hash = await bcrypt.hash(password, salt);
+            query += ', password_hash = ?';
+            params.push(hash);
+        }
+
+        query += ' WHERE id = ?';
+        params.push(id);
+
+        await pool.query(query, params);
+        res.json({ message: 'Empleado actualizado' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// ELIMINAR EMPLEADO
+exports.deleteEmployee = async (req, res) => {
+    const { id } = req.params;
+    try {
+        // Evitar auto-eliminación (opcional pero recomendado)
+        if (parseInt(id) === req.user.id) {
+             return res.status(400).json({ message: 'No puedes eliminarte a ti mismo' });
+        }
+
+        await pool.query('DELETE FROM users WHERE id = ?', [id]);
+        res.json({ message: 'Empleado eliminado' });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

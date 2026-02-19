@@ -1,18 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaUser, FaEnvelope, FaHistory, FaChevronLeft, FaChevronRight, FaPhone, FaIdCard, FaSearch } from 'react-icons/fa';
+import { FaUser, FaEnvelope, FaHistory, FaChevronLeft, FaChevronRight, FaPhone, FaIdCard, FaSearch, FaTimes, FaMapMarkerAlt, FaShoppingBag, FaMoneyBillWave, FaCalendarAlt } from 'react-icons/fa';
 import { usePagination } from '../../hooks/usePagination';
 
 export const AdminCustomers = () => {
     const [customers, setCustomers] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
     useEffect(() => {
-        // Necesitas crear el endpoint GET /users en tu backend
-        api.get('/users').then(res => setCustomers(res.data)).catch(console.error);
+        loadCustomers();
     }, []);
 
-    // Filter customers based on search term
+    const loadCustomers = () => {
+        api.get('/users').then(res => setCustomers(res.data)).catch(console.error);
+    };
+
+    const handleViewHistory = async (userId) => {
+        setIsLoadingDetails(true);
+        try {
+            const res = await api.get(`/users/${userId}`);
+            setSelectedUser(res.data);
+        } catch (error) {
+            console.error("Error cargando detalles del usuario", error);
+            // Aquí podrías poner una notificación de error
+        } finally {
+            setIsLoadingDetails(false);
+        }
+    };
+
+    const closeDetails = () => {
+        setSelectedUser(null);
+    };
+
+    // Filter customers based on search term (sin cambios)
     const filteredCustomers = customers.filter(customer => {
         const term = searchTerm.toLowerCase();
         return (
@@ -27,7 +49,7 @@ export const AdminCustomers = () => {
     const currentCustomers = currentData();
 
     return (
-        <div className="p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen">
+        <div className="p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen relative">
             <h1 className="text-3xl font-display font-bold mb-8">Cartera de Clientes ({filteredCustomers.length})</h1>
 
             {/* SEARCH BAR */}
@@ -66,13 +88,17 @@ export const AdminCustomers = () => {
                                 <FaEnvelope className="text-xs text-brand-orange" /> {user.email}
                             </p>
                             <p className="flex items-center gap-2 hover:text-white transition-colors">
-                                <FaHistory className="text-xs text-brand-orange" /> Reg: {new Date(user.created_at).toLocaleDateString()}
+                                <FaCalendarAlt className="text-xs text-brand-orange" /> Reg: {new Date(user.created_at).toLocaleDateString()}
                             </p>
                         </div>
 
                         <div className="mt-6 pt-4 border-t border-brand-brown-light/10 text-center">
-                            <button className="text-xs font-bold text-brand-orange hover:underline uppercase tracking-widest">
-                                Ver Historial
+                            <button 
+                                onClick={() => handleViewHistory(user.id)}
+                                disabled={isLoadingDetails}
+                                className="text-xs font-bold text-brand-orange hover:underline uppercase tracking-widest disabled:opacity-50"
+                            >
+                                {isLoadingDetails ? 'Cargando...' : 'Ver Historial'}
                             </button>
                         </div>
                     </div>
@@ -104,6 +130,123 @@ export const AdminCustomers = () => {
                 <div className="flex flex-col items-center justify-center p-12 text-brand-gray opacity-50">
                    <FaUser size={48} className="mb-4" />
                    <p className="text-lg">No se encontraron clientes.</p>
+                </div>
+            )}
+
+            {/* MODAL DE DETALLE DE CLIENTE */}
+            {selectedUser && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-brand-brown w-full max-w-4xl rounded-2xl border border-brand-orange/30 shadow-2xl relative flex flex-col max-h-[90vh]">
+                        {/* Header Modal */}
+                        <div className="p-6 border-b border-brand-brown-light/20 flex justify-between items-center bg-brand-brown-dark/50 rounded-t-2xl">
+                            <h2 className="text-2xl font-bold font-display text-white flex items-center gap-3">
+                                <FaUser className="text-brand-orange" /> 
+                                Perfil del Cliente
+                            </h2>
+                            <button onClick={closeDetails} className="text-brand-gray hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors">
+                                <FaTimes size={24} />
+                            </button>
+                        </div>
+
+                        {/* Body Modal */}
+                        <div className="p-8 overflow-y-auto custom-scrollbar">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                                {/* Columna Izquierda: Datos Personales */}
+                                <div className="space-y-6 md:col-span-1">
+                                    <div className="bg-brand-brown-dark/30 p-4 rounded-xl border border-brand-brown-light/10">
+                                        <h3 className="text-brand-orange font-bold uppercase text-xs tracking-widest mb-4">Datos Personales</h3>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Nombre Completo</label>
+                                                <p className="text-white font-medium text-lg">{selectedUser.full_name}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Email</label>
+                                                <p className="text-white font-light flex items-center gap-2"><FaEnvelope className="text-brand-orange/50"/> {selectedUser.email}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Cédula / RIF</label>
+                                                <p className="text-white font-light flex items-center gap-2"><FaIdCard className="text-brand-orange/50"/> {selectedUser.ci || 'No registrada'}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Teléfono</label>
+                                                <p className="text-white font-light flex items-center gap-2"><FaPhone className="text-brand-orange/50"/> {selectedUser.phone || 'No registrado'}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Dirección Principal</label>
+                                                <p className="text-white font-light flex items-start gap-2"><FaMapMarkerAlt className="text-brand-orange/50 mt-1 flex-shrink-0"/> {selectedUser.address || 'No registrada'}</p>
+                                            </div>
+                                            <div>
+                                                <label className="text-xs text-brand-gray block">Fecha Registro</label>
+                                                <p className="text-white font-light flex items-center gap-2"><FaCalendarAlt className="text-brand-orange/50"/> {new Date(selectedUser.created_at).toLocaleDateString()}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="bg-brand-brown-dark/30 p-4 rounded-xl border border-brand-brown-light/10 text-center">
+                                        <h3 className="text-brand-orange font-bold uppercase text-xs tracking-widest mb-2">Total Gastado</h3>
+                                        <p className="text-3xl font-bold text-white">
+                                            ${selectedUser.orders?.reduce((acc, order) => acc + Number(order.total_amount), 0).toFixed(2)}
+                                        </p>
+                                        <p className="text-xs text-brand-gray mt-1">en {selectedUser.orders?.length || 0} pedidos</p>
+                                    </div>
+                                </div>
+
+                                {/* Columna Derecha: Historial de Pedidos */}
+                                <div className="md:col-span-2">
+                                    <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                                        <FaHistory className="text-brand-orange" /> Historial de Pedidos
+                                    </h3>
+                                    
+                                    {(!selectedUser.orders || selectedUser.orders.length === 0) ? (
+                                        <div className="bg-brand-brown-dark/30 rounded-xl p-8 text-center border border-dashed border-brand-gray/30">
+                                            <FaShoppingBag size={40} className="text-brand-gray/30 mx-auto mb-3" />
+                                            <p className="text-brand-gray">Este cliente aún no ha realizado pedidos.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="bg-brand-brown-dark/30 rounded-xl border border-brand-brown-light/10 overflow-hidden">
+                                            <table className="w-full text-left">
+                                                <thead className="bg-black/20 text-brand-gray text-xs uppercase tracking-wider">
+                                                    <tr>
+                                                        <th className="p-4">Pedido</th>
+                                                        <th className="p-4">Fecha</th>
+                                                        <th className="p-4">Estado</th>
+                                                        <th className="p-4 text-right">Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-brand-brown-light/10">
+                                                    {selectedUser.orders.slice(0, 10).map(order => (
+                                                        <tr key={order.id} className="hover:bg-white/5 transition-colors">
+                                                            <td className="p-4 font-mono text-sm text-brand-orange">#{order.order_code}</td>
+                                                            <td className="p-4 text-sm text-brand-gray">{new Date(order.created_at).toLocaleDateString()}</td>
+                                                            <td className="p-4">
+                                                                <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                                                                    order.status === 'COMPLETED' ? 'bg-green-500/20 text-green-400' :
+                                                                    order.status === 'PENDING' ? 'bg-yellow-500/20 text-yellow-400' :
+                                                                    order.status === 'CANCELLED' ? 'bg-red-500/20 text-red-400' :
+                                                                    'bg-brand-gray/20 text-brand-gray'
+                                                                }`}>
+                                                                    {order.status === 'COMPLETED' ? 'Entregado' : 
+                                                                     order.status === 'PENDING' ? 'Pendiente' : 
+                                                                     order.status === 'CANCELLED' ? 'Cancelado' : order.status}
+                                                                </span>
+                                                            </td>
+                                                            <td className="p-4 text-right font-bold text-white">${Number(order.total_amount).toFixed(2)}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                            {selectedUser.orders.length > 10 && (
+                                                <div className="p-3 text-center text-xs text-brand-gray bg-black/20">
+                                                    Mostrando los últimos 10 pedidos
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

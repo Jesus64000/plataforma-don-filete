@@ -32,6 +32,7 @@ import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminCategories } from './pages/admin/AdminCategories';
 import { AdminOrders } from './pages/admin/AdminOrders';
 import { AdminCustomers } from './pages/admin/AdminCustomers';
+import { AdminEmployees } from './pages/admin/AdminEmployees';
 import { AdminSettings } from './pages/admin/AdminSettings'; // Importar nueva pagina
 import logo from './assets/LOGO_DON_FILETE.png';
 import { Navbar } from './components/layout/Navbar';
@@ -327,7 +328,7 @@ const MainContent = () => {
     const handleLoginSuccess = (user) => {
         setCurrentUser(user);
         // LÓGICA DE ROLES:
-        if (user.role === 'OWNER' || user.role === 'ADMIN') {
+        if (user.role === 'OWNER' || user.role === 'ADMIN' || user.role === 'EMPLOYEE') {
             setView('admin-dashboard'); // El jefe va al panel
         } else {
             setView('home'); // El cliente va a comprar
@@ -376,7 +377,7 @@ const MainContent = () => {
         />;
     } else if (view === 'profile') { 
         currentView = <UserProfilePage user={currentUser} onLogout={handleLogout} onBack={() => setView('home')} />;
-    } else if (view === 'admin-dashboard' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+    } else if (view === 'admin-dashboard' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE')) {
         currentView = (
             <AdminLayout 
                 user={currentUser} 
@@ -388,6 +389,7 @@ const MainContent = () => {
                     else if(page === 'categories') setView('admin-categories'); 
                     else if(page === 'orders') setView('admin-orders');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'employees') setView('admin-employees');
                     else if(page === 'settings') setView('admin-settings');
                     else if(page === 'dashboard') setView('admin-dashboard');
                     else setView(page);
@@ -402,6 +404,7 @@ const MainContent = () => {
                         else if(page === 'categories') setView('admin-categories');
                         else if(page === 'orders') setView('admin-orders');
                         else if(page === 'customers') setView('admin-customers');
+                        else if(page === 'employees') setView('admin-employees');
                         else if(page === 'settings') setView('admin-settings');
                         else if(page === 'dashboard') setView('admin-dashboard');
                         else console.log("Navegación pendiente:", page);
@@ -409,7 +412,7 @@ const MainContent = () => {
                 />
             </AdminLayout>
         );
-    } else if (view === 'admin-products' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+    } else if (view === 'admin-products' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE')) {
         currentView = (
              <AdminLayout 
                 user={currentUser} 
@@ -421,12 +424,13 @@ const MainContent = () => {
                     else if(page === 'categories') setView('admin-categories');
                     else if(page === 'orders') setView('admin-orders');
                     else if(page === 'customers') setView('admin-customers');
+                    else if(page === 'employees') setView('admin-employees');
                     else if(page === 'settings') setView('admin-settings');
                     else if(page === 'products') setView('admin-products'); // Quedarse aquí
                     else setView(page);
                 }}
             >
-                <AdminProducts onBack={() => setView('admin-dashboard')} />
+                <AdminProducts onBack={() => setView('admin-dashboard')} user={currentUser} />
             </AdminLayout>
         );
     } else if (view === 'admin-categories' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
@@ -440,6 +444,7 @@ const MainContent = () => {
                     if(page === 'dashboard') setView('admin-dashboard');
                     else if(page === 'products') setView('admin-products');
                     else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'employees') setView('admin-employees');
                     else if(page === 'customers') setView('admin-customers');
                     else if(page === 'settings') setView('admin-settings');
                     else if(page === 'categories') setView('admin-categories'); // Quedarse aquí
@@ -449,7 +454,7 @@ const MainContent = () => {
                 <AdminCategories onBack={() => setView('admin-dashboard')} />
             </AdminLayout>
         );
-    } else if (view === 'admin-orders' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+    } else if (view === 'admin-orders' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE')) {
          currentView = (
              <AdminLayout 
                 user={currentUser} 
@@ -459,6 +464,7 @@ const MainContent = () => {
                 onNavigate={(page) => {
                     if(page === 'dashboard') setView('admin-dashboard');
                     else if(page === 'products') setView('admin-products');
+                    else if(page === 'employees') setView('admin-employees');
                     else if(page === 'categories') setView('admin-categories');
                     else if(page === 'customers') setView('admin-customers');
                     else if(page === 'settings') setView('admin-settings');
@@ -481,6 +487,7 @@ const MainContent = () => {
                     else if(page === 'products') setView('admin-products');
                     else if(page === 'categories') setView('admin-categories');
                     else if(page === 'orders') setView('admin-orders');
+                    else if(page === 'employees') setView('admin-employees');
                     else if(page === 'settings') setView('admin-settings');
                     else if(page === 'customers') setView('admin-customers'); // Quedarse aquí
                     else setView(page);
@@ -489,6 +496,28 @@ const MainContent = () => {
                 <AdminCustomers />
             </AdminLayout>
         );
+
+    } else if (view === 'admin-employees' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
+        currentView = (
+            <AdminLayout 
+               user={currentUser} 
+               activeTab="employees"
+               onGoToClientView={() => setView('home')} 
+               onLogout={handleLogout}
+               onNavigate={(page) => {
+                   if(page === 'dashboard') setView('admin-dashboard');
+                   else if(page === 'products') setView('admin-products');
+                   else if(page === 'categories') setView('admin-categories');
+                   else if(page === 'orders') setView('admin-orders');
+                   else if(page === 'customers') setView('admin-customers');
+                   else if(page === 'settings') setView('admin-settings');
+                   else if(page === 'employees') setView('admin-employees'); // Quedarse aquí
+                   else setView(page);
+               }}
+           >
+               <AdminEmployees /> 
+           </AdminLayout>
+       );
 
     } else if (view === 'admin-settings' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
         currentView = (
@@ -500,6 +529,7 @@ const MainContent = () => {
                onNavigate={(page) => {
                    if(page === 'dashboard') setView('admin-dashboard');
                    else if(page === 'products') setView('admin-products');
+                   else if(page === 'employees') setView('admin-employees');
                    else if(page === 'categories') setView('admin-categories');
                    else if(page === 'orders') setView('admin-orders');
                    else if(page === 'customers') setView('admin-customers');
@@ -668,7 +698,7 @@ const MainContent = () => {
                     onUserClick={() => {
                         if (currentUser) {
                             // Si es admin, vuelve al dashboard. Si es cliente, al perfil
-                            if(currentUser.role === 'OWNER' || currentUser.role === 'ADMIN') setView('admin-dashboard');
+                            if(currentUser.role === 'OWNER' || currentUser.role === 'ADMIN' || currentUser.role === 'EMPLOYEE') setView('admin-dashboard');
                             else setView('profile'); 
                         } else {
                             setView('login');

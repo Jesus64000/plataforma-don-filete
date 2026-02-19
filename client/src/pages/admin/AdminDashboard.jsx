@@ -20,6 +20,9 @@ export const AdminDashboard = ({ user, onNavigate }) => {
     const [salesPeriod, setSalesPeriod] = useState('year'); // Estado para el filtro
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [orderItems, setOrderItems] = useState([]);
+    
+    // Validar Rol para mostrar/ocultar stats sensibles
+    const isFullAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
 
     // Cargar estadísticas reales al entrar
     const fetchStats = async (silent = false) => {
@@ -312,35 +315,37 @@ export const AdminDashboard = ({ user, onNavigate }) => {
 
             {/* Tarjetas de Métricas (KPIs) */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Ventas */}
-                <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-xl relative overflow-visible group">
-                    <div className="absolute right-0 top-0 w-24 h-24 bg-green-500/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 pointer-events-none"></div>
-                    
-                    <div className="flex justify-between items-start mb-2 relative z-10">
-                        <h3 className="text-brand-gray text-xs uppercase font-bold tracking-wider flex items-center gap-2">
-                            <FaChartLine /> Ingresos
-                        </h3>
-                        <select 
-                            value={salesPeriod} 
-                            onChange={(e) => setSalesPeriod(e.target.value)}
-                            className="bg-brand-brown-dark text-xs text-white border border-brand-brown-light/30 rounded px-2 py-1 outline-none cursor-pointer hover:border-brand-orange"
-                        >
-                            <option value="today">Hoy</option>
-                            <option value="yesterday">Ayer</option>
-                            <option value="week">7 Días</option>
-                            <option value="month">Este Mes</option>
-                            <option value="3months">3 Meses</option>
-                            <option value="6months">6 Meses</option>
-                            <option value="year">Este Año</option>
-                        </select>
+                {/* Ventas - SOLO ADMIN */}
+                {isFullAdmin && (
+                    <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-xl relative overflow-visible group">
+                        <div className="absolute right-0 top-0 w-24 h-24 bg-green-500/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 pointer-events-none"></div>
+                        
+                        <div className="flex justify-between items-start mb-2 relative z-10">
+                            <h3 className="text-brand-gray text-xs uppercase font-bold tracking-wider flex items-center gap-2">
+                                <FaChartLine /> Ingresos
+                            </h3>
+                            <select 
+                                value={salesPeriod} 
+                                onChange={(e) => setSalesPeriod(e.target.value)}
+                                className="bg-brand-brown-dark text-xs text-white border border-brand-brown-light/30 rounded px-2 py-1 outline-none cursor-pointer hover:border-brand-orange"
+                            >
+                                <option value="today">Hoy</option>
+                                <option value="yesterday">Ayer</option>
+                                <option value="week">7 Días</option>
+                                <option value="month">Este Mes</option>
+                                <option value="3months">3 Meses</option>
+                                <option value="6months">6 Meses</option>
+                                <option value="year">Este Año</option>
+                            </select>
+                        </div>
+
+                        <p className="text-4xl font-display font-bold text-white relative z-10 mt-4">
+                            {loading ? '...' : `$${Number(stats.totalSales).toFixed(2)}`}
+                        </p>
                     </div>
+                )}
 
-                    <p className="text-4xl font-display font-bold text-white relative z-10 mt-4">
-                        {loading ? '...' : `$${Number(stats.totalSales).toFixed(2)}`}
-                    </p>
-                </div>
-
-                {/* Pedidos Pendientes */}
+                {/* Pedidos Pendientes - VISIBLE TODOS */}
                 <div 
                     onClick={() => onNavigate('orders')}
                     className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-xl relative overflow-hidden cursor-pointer hover:border-brand-orange transition-colors"
@@ -355,17 +360,19 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                     <p className="text-brand-gray text-xs mt-2">Pedidos en estado PENDING</p>
                 </div>
 
-                {/* Inventario Alerta */}
-                <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-xl relative overflow-hidden">
-                    <div className="absolute right-0 top-0 w-24 h-24 bg-red-500/10 rounded-bl-full -mr-4 -mt-4"></div>
-                    <h3 className="text-brand-gray text-xs uppercase font-bold tracking-wider mb-1 flex items-center gap-2">
-                        <FaExclamationTriangle /> Stock Agotado
-                    </h3>
-                    <p className="text-4xl font-display font-bold text-white">
-                        {loading ? '...' : stats.lowStock}
-                    </p>
-                    <p className="text-red-400 text-xs mt-2">Productos no disponibles</p>
-                </div>
+                {/* Inventario Alerta - SOLO ADMIN */}
+                {isFullAdmin && (
+                    <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-xl relative overflow-hidden">
+                        <div className="absolute right-0 top-0 w-24 h-24 bg-red-500/10 rounded-bl-full -mr-4 -mt-4"></div>
+                        <h3 className="text-brand-gray text-xs uppercase font-bold tracking-wider mb-1 flex items-center gap-2">
+                            <FaExclamationTriangle /> Stock Agotado
+                        </h3>
+                        <p className="text-4xl font-display font-bold text-white">
+                            {loading ? '...' : stats.lowStock}
+                        </p>
+                        <p className="text-red-400 text-xs mt-2">Productos no disponibles</p>
+                    </div>
+                )}
             </div>
 
             {/* SECCIÓN DE DOBLE LISTA */}

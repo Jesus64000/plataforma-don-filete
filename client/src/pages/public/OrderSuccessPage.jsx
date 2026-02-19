@@ -39,10 +39,6 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
                 {/* Pasos a seguir */}
                 <div className="bg-brand-brown-dark/50 rounded-xl p-4 mb-8 text-left space-y-4">
                     <div className="flex items-start gap-3">
-                        <div className="bg-brand-orange/20 p-2 rounded-full text-brand-orange shrink-0">1</div>
-                        <p className="text-sm text-gray-300">Se ha descargado tu <strong>Ticket PDF</strong>. Guárdalo como comprobante.</p>
-                    </div>
-                    <div className="flex items-start gap-3">
                         <div className="bg-green-500/20 p-2 rounded-full text-green-500 shrink-0">2</div>
                         <p className="text-sm text-gray-300">Debes enviar el mensaje de <strong>WhatsApp</strong> para coordinar el pago y la entrega.</p>
                     </div>

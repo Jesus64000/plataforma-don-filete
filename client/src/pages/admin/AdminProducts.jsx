@@ -3,7 +3,8 @@ import { api } from '../../services/api';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { usePagination } from '../../hooks/usePagination';
 
-export const AdminProducts = ({ onBack }) => {
+export const AdminProducts = ({ onBack, user }) => {
+    const isFullAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -196,9 +197,11 @@ export const AdminProducts = ({ onBack }) => {
                         <button onClick={() => setViewMode('grid')} className={`p-2 rounded-md transition-all ${viewMode === 'grid' ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-gray hover:text-white'}`}><FaThLarge size={14}/></button>
                     </div>
 
-                    <button onClick={() => openModal()} className="bg-brand-orange text-white px-5 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-orange-600 shadow-lg ml-2 transition-all">
-                        <FaPlus /> <span className="hidden sm:inline">Nuevo</span>
-                    </button>
+                    {isFullAdmin && (
+                        <button onClick={() => openModal()} className="bg-brand-orange text-white px-5 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-orange-600 shadow-lg ml-2 transition-all">
+                            <FaPlus /> <span className="hidden sm:inline">Nuevo</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -213,7 +216,7 @@ export const AdminProducts = ({ onBack }) => {
                                 <th className="px-6 py-4">Categoría</th>
                                 <th className="px-6 py-4">Precio</th>
                                 <th className="px-6 py-4">Stock</th>
-                                <th className="px-6 py-4 text-right">Acciones</th>
+                                {isFullAdmin && <th className="px-6 py-4 text-right">Acciones</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-brand-brown-light/10 text-sm">
@@ -242,12 +245,14 @@ export const AdminProducts = ({ onBack }) => {
                                             {product.stock_status === 'AVAILABLE' ? 'DISPONIBLE' : 'AGOTADO'}
                                         </button>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex justify-end gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button onClick={() => openModal(product)} className="p-2 text-brand-gray hover:text-white hover:bg-brand-brown-dark rounded-lg transition-colors"><FaEdit /></button>
-                                            <button onClick={() => handleDelete(product.id)} className="p-2 text-brand-gray hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"><FaTrash /></button>
-                                        </div>
-                                    </td>
+                                    {isFullAdmin && (
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="flex justify-end gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button onClick={() => openModal(product)} className="p-2 text-brand-gray hover:text-white hover:bg-brand-brown-dark rounded-lg transition-colors"><FaEdit /></button>
+                                                <button onClick={() => handleDelete(product.id)} className="p-2 text-brand-gray hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"><FaTrash /></button>
+                                            </div>
+                                        </td>
+                                    )}
                                 </tr>
                             ))}
                         </tbody>
@@ -265,10 +270,12 @@ export const AdminProducts = ({ onBack }) => {
                         <div key={product.id} className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 overflow-hidden group hover:border-brand-orange/50 transition-all hover:-translate-y-1 hover:shadow-2xl relative">
                             <div className="aspect-square relative">
                                 <img src={product.image_url} className="w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
-                                    <button onClick={() => openModal(product)} className="bg-white text-brand-brown p-2 rounded-full hover:scale-110 transition-transform"><FaEdit /></button>
-                                    <button onClick={() => handleDelete(product.id)} className="bg-red-500 text-white p-2 rounded-full hover:scale-110 transition-transform"><FaTrash /></button>
-                                </div>
+                                {isFullAdmin && (
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
+                                        <button onClick={() => openModal(product)} className="bg-white text-brand-brown p-2 rounded-full hover:scale-110 transition-transform"><FaEdit /></button>
+                                        <button onClick={() => handleDelete(product.id)} className="bg-red-500 text-white p-2 rounded-full hover:scale-110 transition-transform"><FaTrash /></button>
+                                    </div>
+                                )}
                                 {product.is_featured === 1 && <div className="absolute top-2 right-2 bg-yellow-400 text-brand-brown-dark text-[10px] font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1"><FaStar /> TOP</div>}
                             </div>
                             <div className="p-4">
