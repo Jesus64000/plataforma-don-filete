@@ -7,7 +7,10 @@ export const usePagination = (data, itemsPerPage = 12) => {
 
     const currentData = () => {
         // Asegurar que no nos pasamos del rango si los datos cambian dinámicamente
-        const begin = (Math.min(currentPage, maxPage || 1) - 1) * itemsPerPage;
+        // Si maxPage cambió (ej. de 0 a 5), currentPage de 1 sigue siendo válido.
+        // Si data cambió, usaremos la nueva data gracias al closure.
+        const safePage = Math.min(Math.max(1, currentPage), Math.max(1, maxPage));
+        const begin = (safePage - 1) * itemsPerPage;
         const end = begin + itemsPerPage;
         return data.slice(begin, end);
     };

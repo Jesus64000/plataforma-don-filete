@@ -1,125 +1,317 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { usePagination } from '../../hooks/usePagination';
+import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 
-export const UserProfilePage = () => {
+export const UserProfilePage = ({ user, onLogout, onBack }) => {
+    const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'data'
+    const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [message, setMessage] = useState(null);
+    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [orderItems, setOrderItems] = useState([]);
+    const [config, setConfig] = useState(null);
+    
+    // Configuración de Paginación (5 items por página)
+    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(orders, 5);
+    const currentOrders = currentData();
+
+    // Estado para datos de usuario
     const [formData, setFormData] = useState({
-        full_name: '',
-        ci: '',
-        phone: '',
-        address: ''
+        full_name: '', ci: '', phone: '', address: ''
     });
 
-    const fetchMyData = async () => {
-        try {
-            const res = await api.get('/users/profile');
-            setFormData({
-                full_name: res.data.full_name || '', // Usamos el nombre de tu tabla
-                ci: res.data.ci || '', // El backend ya nos lo mandó como 'ci' gracias al truco
-                phone: res.data.phone || '',
-                address: res.data.address || ''
-            });
-            // Guardar en localStorage para uso offline/rápido
-            localStorage.setItem('don_filete_user', JSON.stringify(res.data));
-        } catch (err) { 
-            console.error(err); 
-        }
-    };
-
     useEffect(() => {
-        fetchMyData();
+        // Cargar Datos del Perfil
+        const fetchProfile = async () => {
+            try {
+                const res = await api.get('/users/profile');
+                setFormData({
+                    full_name: res.data.full_name || '',
+                    ci: res.data.ci || '',
+                    phone: res.data.phone || '',
+                    address: res.data.address || ''
+                });
+            } catch (error) { console.error("Error cargando perfil", error); }
+        };
+
+        // Cargar Historial de Pedidos
+        const fetchOrders = async () => {
+            setLoading(true);
+            try {
+                const res = await api.get('/orders/mine'); // Asegúrate que esta ruta exista en tu backend
+                setOrders(res.data);
+            } catch (error) { console.error("Error cargando pedidos", error); }
+            finally { setLoading(false); }
+        };
+
+        // Cargar Configuración Global
+        const fetchConfig = async () => {
+             try {
+                 const res = await api.get('/config');
+                 setConfig(res.data);
+             } catch (error) { console.error("Error cargando configuración", error); }
+        };
+
+        fetchProfile();
+        fetchOrders();
+        fetchConfig();
     }, []);
 
-    const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
-        });
+    // Ver detalle de orden
+    const handleViewOrder = async (order) => {
+        setLoading(true);
+        setSelectedOrder(order);
+        try {
+            const res = await api.get(`/orders/${order.id}/items`);
+            setOrderItems(res.data);
+        } catch (error) { console.error(error); }
+        finally { setLoading(false); }
     };
 
-    const handleSubmit = async (e) => {
+    // Guardar Datos
+    const handleUpdateProfile = async (e) => {
         e.preventDefault();
-        setLoading(true);
-        setMessage(null);
         try {
-            const res = await api.put('/users/profile', formData);
-            setMessage({ type: 'success', text: res.data.message });
-            // Actualizar localStorage con la respuesta
-            if (res.data.user) {
-                localStorage.setItem('don_filete_user', JSON.stringify(res.data.user));
-            }
-        } catch (error) {
-            setMessage({ type: 'error', text: 'Error al actualizar perfil' });
-        } finally {
-            setLoading(false);
-        }
+            await api.put('/users/profile', formData);
+            alert("Datos actualizados correctamente ✅");
+        } catch (error) { alert("Error al actualizar"); }
+    };
+
+    // Helper de Colores para Estado
+    const getStatusColor = (status) => {
+        const colors = { 
+            'PENDING': 'text-yellow-500 border-yellow-500/30 bg-yellow-500/10', 
+            'CONFIRMED': 'text-blue-500 border-blue-500/30 bg-blue-500/10', 
+            'DELIVERED': 'text-green-500 border-green-500/30 bg-green-500/10', 
+            'CANCELLED': 'text-red-500 border-red-500/30 bg-red-500/10' 
+        };
+        return colors[status] || 'text-gray-500';
     };
 
     return (
-        <div className="min-h-screen bg-brand-brown-dark text-white pt-24 pb-12 px-4">
-            <div className="container mx-auto max-w-lg">
-                <h1 className="text-3xl font-display font-bold mb-8 text-center text-brand-orange">Mi Perfil</h1>
+        <div className="min-h-screen bg-brand-brown-dark text-brand-white pt-24 pb-12 font-sans px-4">
+            <div className="container mx-auto max-w-4xl">
                 
-                {message && (
-                    <div className={`p-4 mb-6 rounded-lg text-center ${message.type === 'success' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                        {message.text}
+                {/* Header del Perfil */}
+                <div className="bg-brand-brown rounded-3xl p-6 border border-brand-brown-light/20 flex flex-col md:flex-row justify-between items-center gap-6 mb-8 shadow-xl">
+                    <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 bg-brand-orange rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-lg border-2 border-brand-brown-dark">
+                            {formData.full_name.charAt(0)}
+                        </div>
+                        <div className="text-center md:text-left">
+                            <h1 className="text-2xl font-bold font-display">{formData.full_name}</h1>
+                            <p className="text-brand-gray text-sm">{user.email}</p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3 w-full md:w-auto">
+                        <button onClick={onBack} className="flex-1 md:flex-none px-4 py-2 rounded-xl border border-brand-brown-light/30 hover:border-brand-orange transition-colors text-sm font-bold">Volver</button>
+                        <button onClick={onLogout} className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-white transition-colors text-sm font-bold flex items-center justify-center gap-2"><FaSignOutAlt /> Salir</button>
+                    </div>
+                </div>
+
+                {/* Navegación Tabs */}
+                <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+                    <button onClick={() => setActiveTab('orders')} className={`px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap ${activeTab === 'orders' ? 'bg-brand-orange text-white shadow-lg' : 'bg-brand-brown border border-brand-brown-light/20 text-brand-gray'}`}>
+                        <FaHistory /> Mis Pedidos
+                    </button>
+                    <button onClick={() => setActiveTab('data')} className={`px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap ${activeTab === 'data' ? 'bg-brand-orange text-white shadow-lg' : 'bg-brand-brown border border-brand-brown-light/20 text-brand-gray'}`}>
+                        <FaUserEdit /> Mis Datos
+                    </button>
+                </div>
+
+                {/* CONTENIDO: MIS PEDIDOS */}
+                {activeTab === 'orders' && (
+                    <div className="animate-fadeIn">
+                        {selectedOrder ? (
+                            // VISTA DE DETALLE DEL PEDIDO (Estilo Dashboard)
+                            <div className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 shadow-xl overflow-hidden">
+                                {/* Header del Detalle */}
+                                <div className="bg-brand-brown-dark/50 p-6 border-b border-brand-brown-light/10 flex justify-between items-center">
+                                    <div className="flex items-center gap-4">
+                                        <button onClick={() => setSelectedOrder(null)} className="p-2 hover:bg-brand-brown-light/10 rounded-full transition-colors text-brand-orange">
+                                            <FaChevronLeft size={20} />
+                                        </button>
+                                        <div>
+                                            <h2 className="text-xl font-bold font-display">Pedido {selectedOrder.order_code}</h2>
+                                            <p className="text-sm text-brand-gray">{new Date(selectedOrder.created_at).toLocaleString()}</p>
+                                        </div>
+                                    </div>
+                                    <div className={`px-4 py-1 rounded-full text-xs font-bold border ${getStatusColor(selectedOrder.status)}`}>
+                                        {selectedOrder.status === 'COMPLETED' ? 'ENTREGADO' : 
+                                         selectedOrder.status === 'PENDING' ? 'PENDIENTE' : 
+                                         selectedOrder.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}
+                                    </div>
+                                </div>
+
+                                {/* Contenido del Detalle */}
+                                {loading ? (
+                                    <div className="p-12 text-center text-brand-gray">Cargando detalles del pedido...</div>
+                                ) : (
+                                    <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+                                        {/* Columna 1: Items */}
+                                        <div className="md:col-span-2 space-y-4">
+                                            <h3 className="font-bold text-brand-orange uppercase text-sm border-b border-brand-brown-light/10 pb-2 mb-4">Productos</h3>
+                                            {orderItems.map((item, idx) => (
+                                                <div key={idx} className="flex justify-between items-center p-3 hover:bg-brand-brown-dark/20 rounded-lg transition-colors border border-transparent hover:border-brand-brown-light/10">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="w-8 h-8 bg-brand-brown-dark rounded-full flex items-center justify-center text-brand-orange font-bold text-xs border border-brand-brown-light/20">
+                                                            {item.quantity}x
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-bold text-white">{item.name}</p>
+                                                            <p className="text-xs text-brand-gray">${Number(item.price).toFixed(2)} c/u</p>
+                                                        </div>
+                                                    </div>
+                                                    <p className="font-bold text-white">${(Number(item.price) * item.quantity).toFixed(2)}</p>
+                                                </div>
+                                            ))}
+                                            
+                                            <div className="mt-6 pt-4 border-t border-brand-brown-light/10 flex justify-end gap-2 text-xl font-bold">
+                                                <span className="text-brand-gray">Total:</span>
+                                                <span className="text-green-400 font-display">${Number(selectedOrder.total_amount).toFixed(2)}</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Columna 2: Info de Entrega */}
+                                        <div className="bg-brand-brown-dark/30 p-5 rounded-xl border border-brand-brown-light/10 h-fit space-y-6">
+                                            <div>
+                                                <h3 className="font-bold text-brand-gray uppercase text-xs mb-3 flex items-center gap-2">
+                                                    <FaMapMarkerAlt className="text-brand-orange"/> Método de Entrega
+                                                </h3>
+                                                <p className="font-bold text-white mb-1">{selectedOrder.delivery_method === 'DELIVERY' ? 'Envío a Domicilio' : 'Retiro en Tienda'}</p>
+                                                {selectedOrder.delivery_method === 'DELIVERY' && (
+                                                    <p className="text-sm text-brand-gray leading-relaxed bg-brand-brown-dark p-3 rounded-lg border border-brand-brown-light/10">
+                                                        {selectedOrder.delivery_address || 'Sin dirección registrada'}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div>
+                                                <h3 className="font-bold text-brand-gray uppercase text-xs mb-3 flex items-center gap-2">
+                                                    <FaPhone className="text-brand-orange"/> Contacto
+                                                </h3>
+                                                <p className="text-sm text-white">
+                                                    <span className="block font-bold">{selectedOrder.receiver_name}</span>
+                                                    <span className="text-brand-gray">{selectedOrder.receiver_phone}</span>
+                                                </p>
+                                            </div>
+
+                                            {/* Botón de Ayuda (WhatsApp) */}
+                                            <a 
+                                                href={`https://wa.me/${config?.whatsapp_number || '584121673807'}?text=${encodeURIComponent(`Hola, necesito ayuda con mi pedido ${selectedOrder.order_code}`)}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="block w-full text-center bg-green-600/10 hover:bg-green-600 text-green-500 hover:text-white border border-green-600/20 py-3 rounded-xl font-bold transition-all text-sm mt-4"
+                                            >
+                                                ¿Necesitas Ayuda?
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ) : loading ? <p className="text-center py-10">Cargando historial...</p> : 
+                         orders.length === 0 ? (
+                            <div className="text-center py-16 bg-brand-brown rounded-2xl border border-dashed border-brand-brown-light/20">
+                                <FaBoxOpen className="mx-auto text-4xl text-brand-gray mb-4 opacity-50"/>
+                                <p className="text-brand-gray">Aún no has realizado pedidos.</p>
+                                <button onClick={onBack} className="mt-4 text-brand-orange font-bold hover:underline">Ir a comprar carne 🥩</button>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {currentOrders.map(order => (
+                                    <div key={order.id} onClick={() => handleViewOrder(order)} className="cursor-pointer bg-brand-brown p-5 rounded-2xl border border-brand-brown-light/10 hover:border-brand-orange transition-all shadow-md group relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 w-2 h-full bg-brand-orange opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                            
+                                            {/* Info Principal */}
+                                            <div className="flex items-center gap-4 w-full md:w-auto">
+                                                <div className="bg-brand-brown-dark p-3 rounded-xl text-brand-orange font-mono font-bold text-xs border border-brand-brown-light/20 group-hover:bg-brand-orange group-hover:text-white transition-colors">
+                                                    {order.order_code}
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs text-brand-gray uppercase font-bold">{new Date(order.created_at).toLocaleDateString()}</p>
+                                                    <div className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${getStatusColor(order.status)}`}>
+                                                        <FaCircle size={6} /> {order.status === 'COMPLETED' ? 'ENTREGADO' : order.status === 'PENDING' ? 'PENDIENTE' : order.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Detalles Económicos */}
+                                            <div className="flex justify-between items-center w-full md:w-auto gap-8">
+                                                <div className="text-left md:text-right">
+                                                    <p className="text-xs text-brand-gray uppercase font-bold">Total</p>
+                                                    <p className="font-display font-bold text-xl text-white group-hover:text-brand-orange transition-colors">${Number(order.total_amount).toFixed(2)}</p>
+                                                </div>
+                                                <FaChevronRight className="text-brand-gray group-hover:text-brand-orange transition-colors" />
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Resumen de Items (Opcional: podrías expandir esto) */}
+                                        <div className="mt-4 pt-4 border-t border-brand-brown-light/10 text-sm text-brand-gray flex justify-between items-center">
+                                            <p className="flex items-center gap-2"><FaMapMarkerAlt className="text-xs"/> {order.delivery_method === 'DELIVERY' ? 'Envío a Domicilio' : 'Retiro en Tienda'}</p>
+                                            <span className="text-xs font-bold text-brand-orange opacity-0 group-hover:opacity-100 transition-opacity">Ver Detalle completo →</span>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {/* CONTROLES DE PAGINACIÓN */}
+                                {orders.length > 5 && (
+                                    <div className="flex justify-center items-center gap-4 py-4 pt-6">
+                                        <button 
+                                            onClick={(e) => { e.stopPropagation(); prev(); }} 
+                                            disabled={currentPage === 1}
+                                            className={`p-2 rounded-full border border-brand-brown-light/20 transition-all ${currentPage === 1 ? 'text-brand-gray/30 cursor-not-allowed' : 'text-brand-orange hover:bg-brand-brown-dark'}`}
+                                        >
+                                            <FaChevronLeft />
+                                        </button>
+                                        <span className="text-sm font-bold text-brand-gray">
+                                            Página {currentPage} de {maxPage}
+                                        </span>
+                                        <button 
+                                            onClick={(e) => { e.stopPropagation(); next(); }} 
+                                            disabled={currentPage === maxPage}
+                                            className={`p-2 rounded-full border border-brand-brown-light/20 transition-all ${currentPage === maxPage ? 'text-brand-gray/30 cursor-not-allowed' : 'text-brand-orange hover:bg-brand-brown-dark'}`}
+                                        >
+                                            <FaChevronRight />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="bg-brand-brown p-8 rounded-2xl border border-brand-brown-light/20 space-y-6 shadow-xl">
-                    <div>
-                        <label className="block text-sm font-bold text-brand-gray mb-2">Nombre Completo</label>
-                        <input 
-                            name="full_name" 
-                            value={formData.full_name} 
-                            onChange={handleChange} 
-                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white focus:border-brand-orange outline-none"
-                            placeholder="Tu nombre"
-                        />
+                {/* CONTENIDO: MIS DATOS */}
+                {activeTab === 'data' && (
+                    <div className="bg-brand-brown p-6 md:p-8 rounded-2xl border border-brand-brown-light/20 shadow-xl animate-fadeIn">
+                        <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-brand-orange">
+                            <FaIdCard /> Actualizar Información
+                        </h2>
+                        <form onSubmit={handleUpdateProfile} className="space-y-5">
+                            <div>
+                                <label className="text-xs font-bold text-brand-gray uppercase ml-1">Nombre Completo</label>
+                                <input value={formData.full_name} onChange={(e) => setFormData({...formData, full_name: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1 transition-colors" />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div>
+                                    <label className="text-xs font-bold text-brand-gray uppercase ml-1">Cédula</label>
+                                    <input value={formData.ci} onChange={(e) => setFormData({...formData, ci: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1" />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-brand-gray uppercase ml-1">Teléfono</label>
+                                    <input value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold text-brand-gray uppercase ml-1">Dirección Predeterminada</label>
+                                <textarea value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1 h-28" />
+                            </div>
+                            <button type="submit" className="w-full md:w-auto bg-brand-orange hover:bg-orange-600 text-white py-3 px-8 rounded-xl font-bold shadow-lg transition-all transform hover:scale-105">
+                                Guardar Cambios
+                            </button>
+                        </form>
                     </div>
-
-                    <div>
-                        <label className="block text-sm font-bold text-brand-gray mb-2">Cédula / Identificación</label>
-                        <input 
-                            name="ci" 
-                            value={formData.ci} 
-                            onChange={handleChange} 
-                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white focus:border-brand-orange outline-none"
-                            placeholder="V-12345678"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-bold text-brand-gray mb-2">Teléfono</label>
-                        <input 
-                            name="phone" 
-                            value={formData.phone} 
-                            onChange={handleChange} 
-                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white focus:border-brand-orange outline-none"
-                            placeholder="0414-..."
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-bold text-brand-gray mb-2">Dirección Principal</label>
-                        <textarea 
-                            name="address" 
-                            value={formData.address} 
-                            onChange={handleChange} 
-                            className="w-full h-32 bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white focus:border-brand-orange outline-none resize-none"
-                            placeholder="Av. Principal..."
-                        ></textarea>
-                    </div>
-
-                    <button 
-                        type="submit" 
-                        disabled={loading}
-                        className="w-full bg-brand-orange hover:bg-orange-600 text-white font-bold py-4 rounded-xl shadow-lg transition-transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {loading ? 'Guardando...' : 'Guardar Cambios'}
-                    </button>
-                </form>
+                )}
             </div>
         </div>
     );

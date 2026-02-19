@@ -126,8 +126,11 @@ export const AdminCategories = ({ onBack }) => {
             setNewCatName('');
             setSelectedIcon('GiMeat');
             setEditingId(null);
-            fetchCategories();
-        } catch (error) { alert('Error al guardar. ¿Actualizaste la base de datos?'); }
+            // Recargar categorías y saltar a la última página si es nuevo (opcion UX) o quedar en current
+            const res = await api.get('/categories');
+            setCategories(res.data);
+            if(!editingId) jump(Math.ceil(res.data.length / 8)); 
+        } catch (error) { alert('Error al guardar: ' + error.message); }
     };
 
     // Preparar Edición

@@ -55,38 +55,41 @@ exports.getAllOrders = async (req, res) => {
     try {
         const { status, search, date } = req.query;
         
-        // JOIN implicito o explicito para obtener datos del usuario comprador
-        // Agregamos u.phone para tener el teléfono del comprador original
         let query = `
-            SELECT o.*, u.full_name, u.email, u.phone as buyer_phone
+            SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
             FROM orders o
             LEFT JOIN users u ON o.user_id = u.id
             WHERE 1=1
         `;
         const params = [];
 
-        if (status) {
-            query += " AND o.status = ?";
-            params.push(status);
-        }
+        if (status) query += " AND o.status = ?";
+        if (status) params.push(status);
 
-        // Búsqueda por nombre de cliente (receptor) o código de orden
-        if (search) {
-            query += " AND (o.receiver_name LIKE ? OR o.order_code LIKE ?)";
-            params.push(`%${search}%`, `%${search}%`);
-        }
-
-        // Filtro por fecha exacta (YYYY-MM-DD)
-        if (date) {
-            query += " AND DATE(o.created_at) = ?";
-            params.push(date);
-        }
+        if (search) query += " AND (o.order_code LIKE ? OR o.receiver_name LIKE ?)";
+        if (search) params.push(`%${search}%`, `%${search}%`);
 
         query += " ORDER BY o.created_at DESC";
 
         const [rows] = await pool.query(query, params);
         res.json(rows);
     } catch (error) {
+        console.error("Error en getAllOrders:", error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// 2.5 OBTENER MIS ÓRDENES (Para el Cliente)
+exports.getMyOrders = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const [rows] = await pool.query(
+            `SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC`,
+            [userId]
+        );
+        res.json(rows);
+    } catch (error) {
+        console.error("Error en getMyOrders:", error);
         res.status(500).json({ error: error.message });
     }
 };

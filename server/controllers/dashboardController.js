@@ -7,16 +7,17 @@ exports.getDashboardStats = async (req, res) => {
         let params = [];
 
         if (period) {
-            const now = new Date();
             let startDate = new Date();
+            startDate.setHours(0,0,0,0);
             
             switch(period) {
                 case 'today':
-                    startDate.setHours(0,0,0,0);
+                    // startDate ya es hoy 00:00
+                    dateFilter = " AND created_at >= ?";
+                    params = [startDate];
                     break;
                 case 'yesterday':
                     startDate.setDate(startDate.getDate() - 1);
-                    startDate.setHours(0,0,0,0);
                     const endDate = new Date(startDate);
                     endDate.setHours(23,59,59,999);
                     dateFilter = " AND created_at BETWEEN ? AND ?";
@@ -24,24 +25,19 @@ exports.getDashboardStats = async (req, res) => {
                     break;
                 case 'week':
                     startDate.setDate(startDate.getDate() - 7);
+                    dateFilter = " AND created_at >= ?";
+                    params = [startDate];
                     break;
                 case 'month':
                     startDate.setMonth(startDate.getMonth() - 1);
-                    break;
-                case '3months':
-                    startDate.setMonth(startDate.getMonth() - 3);
-                    break;
-                case '6months':
-                    startDate.setMonth(startDate.getMonth() - 6);
+                    dateFilter = " AND created_at >= ?";
+                    params = [startDate];
                     break;
                 case 'year':
                     startDate.setFullYear(startDate.getFullYear() - 1);
+                    dateFilter = " AND created_at >= ?";
+                    params = [startDate];
                     break;
-            }
-
-            if (period !== 'yesterday') {
-                dateFilter = " AND created_at >= ?";
-                params = [startDate];
             }
         }
 
@@ -56,7 +52,7 @@ exports.getDashboardStats = async (req, res) => {
         const [pendingRes] = await pool.query(
             "SELECT COUNT(*) as count FROM orders WHERE status = 'PENDING'"
         );
-        const pendingOrders = pendingRes[0].count;
+        const pendingOrders = pendingRes[0].count; // MySQL devuelve BigInt a veces, cuidado
 
         // 3. Conteo Stock Bajo (KPI)
         const [stockRes] = await pool.query(
@@ -65,7 +61,7 @@ exports.getDashboardStats = async (req, res) => {
         const lowStock = stockRes[0].count;
 
         // 4. LISTA DE ATENCIÓN INMEDIATA (Activos)
-        // Traemos PENDING y CONFIRMED. En cuanto sean DELIVERED o CANCELLED, desaparecen de aquí.
+        // Traemos PENDING y CONFIRMED.
         const [activeOrders] = await pool.query(
             `SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
              FROM orders o
@@ -75,24 +71,24 @@ exports.getDashboardStats = async (req, res) => {
         );
 
         // 5. LISTA HISTORIAL RECIENTE (Bitácora Global)
-        // Los últimos 5 pedidos cualquiera sea su estado
         const [recentOrders] = await pool.query(
             `SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
              FROM orders o
              LEFT JOIN users u ON o.user_id = u.id
-             ORDER BY o.created_at DESC LIMIT 5`
+             ORDER BY o.created_at DESC 
+             LIMIT 5`
         );
 
         res.json({
             totalSales,
             pendingOrders,
             lowStock,
-            activeOrders, // <--- Nueva lista
+            activeOrders,
             recentOrders
         });
 
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al obtener estadísticas' });
+        console.error("Dashboard Error:", error);
+        res.status(500).json({ error: error.message });
     }
 };

@@ -150,7 +150,7 @@ export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onPro
                     <p className="text-center py-20">Cargando parrilla...</p>
                 ) : (
                     <>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 min-h-[400px]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 min-h-[400px]">
                             {currentProducts.map(product => (
                                 <ProductCard 
                                     key={product.id} 
@@ -165,21 +165,36 @@ export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onPro
 
                         {/* --- CONTROLES DE PAGINACIÓN --- */}
                         {maxPage > 1 && (
-                            <div className="flex justify-center items-center gap-4 mt-12">
+                            <div className="flex justify-center items-center gap-6 mt-16 animate-fadeIn">
                                 <button 
-                                    onClick={prev} 
+                                    onClick={() => {
+                                        prev();
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }} 
                                     disabled={currentPage === 1}
-                                    className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                                    className={`p-4 rounded-full transition-all duration-300 shadow-lg ${currentPage === 1 ? 'bg-brand-brown/50 text-brand-gray/30 cursor-not-allowed border-transparent' : 'bg-brand-brown text-brand-orange border border-brand-orange/30 hover:bg-brand-orange hover:text-white hover:border-brand-orange hover:shadow-orange-500/20'}`}
                                 >
-                                    <FaChevronLeft />
+                                    <FaChevronLeft className="text-xl" />
                                 </button>
-                                <span className="text-lg font-bold">Página {currentPage} de {maxPage}</span>
+                                
+                                <div className="flex flex-col items-center">
+                                    <span className="text-2xl font-bold font-display text-white tracking-widest">
+                                        Página {currentPage}
+                                    </span>
+                                    <span className="text-xs uppercase font-bold text-brand-gray tracking-widest mt-1">
+                                        de {maxPage}
+                                    </span>
+                                </div>
+
                                 <button 
-                                    onClick={next} 
+                                    onClick={() => {
+                                        next();
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }} 
                                     disabled={currentPage === maxPage}
-                                    className="p-3 bg-brand-brown border border-brand-brown-light/30 rounded-full hover:bg-brand-orange disabled:opacity-50 disabled:hover:bg-brand-brown transition-colors"
+                                    className={`p-4 rounded-full transition-all duration-300 shadow-lg ${currentPage === maxPage ? 'bg-brand-brown/50 text-brand-gray/30 cursor-not-allowed border-transparent' : 'bg-brand-brown text-brand-orange border border-brand-orange/30 hover:bg-brand-orange hover:text-white hover:border-brand-orange hover:shadow-orange-500/20'}`}
                                 >
-                                    <FaChevronRight />
+                                    <FaChevronRight className="text-xl" />
                                 </button>
                             </div>
                         )}

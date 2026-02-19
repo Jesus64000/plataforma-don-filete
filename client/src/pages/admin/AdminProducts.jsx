@@ -24,6 +24,7 @@ export const AdminProducts = ({ onBack }) => {
 
     // Cargar Productos
     const fetchProducts = async () => {
+        setLoading(true); // Asegurar loading true al iniciar
         try {
             const res = await api.get('/products');
             setProducts(res.data);
@@ -36,12 +37,13 @@ export const AdminProducts = ({ onBack }) => {
 
     useEffect(() => { 
         fetchProducts(); 
+        
         // Fetch de categorías
         api.get('/categories').then(res => {
             setCategories(res.data);
             // Si hay categorías, poner la primera por defecto en el form
             if(res.data.length > 0) setFormData(prev => ({...prev, category_id: res.data[0].id}));
-        });
+        }).catch(err => console.error(err));
     }, []);
 
     // Manejar inputs del formulario
@@ -137,10 +139,17 @@ export const AdminProducts = ({ onBack }) => {
 
     // Paginación
     const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(filteredProducts, 10);
+    // IMPORTANTE: currentProducts debe resolverse en cada render. 
+    // Si filteredProducts cambió, currentData() también.
     const currentProducts = currentData();
 
     // Resetear a página 1 al filtrar
     useEffect(() => { jump(1); }, [searchTerm, categoryFilter]);
+    
+    // BUGFIX: Forzar actualización al cargar productos si la paginación no responde
+    useEffect(() => {
+        if(products.length > 0) jump(1);
+    }, [products]);
 
     return (
         <div className="font-sans text-brand-white">
@@ -251,7 +260,7 @@ export const AdminProducts = ({ onBack }) => {
                 </div>
             ) : (
                 /* VISTA GRID (NUEVA) */
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                     {currentProducts.map(product => (
                         <div key={product.id} className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 overflow-hidden group hover:border-brand-orange/50 transition-all hover:-translate-y-1 hover:shadow-2xl relative">
                             <div className="aspect-square relative">

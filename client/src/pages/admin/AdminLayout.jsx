@@ -10,12 +10,13 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
     useEffect(() => {
         const fetchPendingOrders = async () => {
             try {
-                const res = await api.get('/dashboard');
+                const res = await api.get('/dashboard', { params: { period: 'today' } }); 
                 if (res.data && res.data.pendingOrders) {
                     setPendingCount(res.data.pendingOrders);
                 }
             } catch (error) {
-                console.error("Error fetching pending orders count:", error);
+                // Silenciamos el error para no afectar la UI del layout
+                console.warn("No se pudo cargar contador de pendientes admin:", error);
             }
         };
 

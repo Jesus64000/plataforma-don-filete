@@ -93,7 +93,8 @@ exports.protect = (req, res, next) => {
 
 // 4. VERIFICAR ROL (Solo Admins)
 exports.adminOnly = (req, res, next) => {
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'OWNER') {
+    const role = req.user.role ? req.user.role.toUpperCase() : '';
+    if (role !== 'ADMIN' && role !== 'OWNER') {
         return res.status(403).json({ message: 'Acceso restringido a Gerencia 👔' });
     }
     next();

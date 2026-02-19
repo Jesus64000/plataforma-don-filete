@@ -34,84 +34,9 @@ import { AdminOrders } from './pages/admin/AdminOrders';
 import { AdminCustomers } from './pages/admin/AdminCustomers';
 import { AdminSettings } from './pages/admin/AdminSettings'; // Importar nueva pagina
 import logo from './assets/LOGO_DON_FILETE.png';
+import { Navbar } from './components/layout/Navbar';
 
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
-
-// 1. Navbar actualizado: Recibe onUserClick
-const Navbar = ({ onNavigate, onSearch, onUserClick, currentUser, onLogout, config }) => {
-    const { totalItems, cartTotal, setIsCartOpen } = useCart();
-    
-    return (
-        <nav className='fixed w-full z-40 bg-brand-brown-dark/95 backdrop-blur-md border-b border-brand-brown-light/20 shadow-lg'>
-            <div className='container mx-auto px-4 md:px-6 py-3 flex justify-between items-center'>
-                {/* Logo y Ubicación */}
-                <div className='flex items-center gap-3 cursor-pointer select-none' onClick={() => onNavigate('home')}>
-                    {config?.logo_url ? (
-                        <img src={config.logo_url} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
-                    ) : (
-                        <img src={logo} alt="Don Filete" className="h-12 w-auto object-contain drop-shadow-md hover:scale-105 transition-transform duration-300" />
-                    )}
-                    <div className="hidden sm:block border-l border-brand-brown-light/30 pl-3">
-                        <span className='text-brand-gray text-[10px] font-bold tracking-[0.2em] block uppercase'>La mejor carne</span>
-                        <span className='text-brand-orange text-[10px] font-bold tracking-widest block uppercase'>Cabimas, Zulia</span>
-                    </div>
-                </div>
-
-                {/* Buscador Central (Hidden en móvil) */}
-                <div className='hidden md:flex items-center bg-brand-brown-light/30 rounded-full px-4 py-2 w-1/3 border border-brand-brown-light/20 focus-within:border-brand-orange transition-colors'>
-                    <FaSearch className='text-brand-gray mr-2' />
-                    <input 
-                        type='text' 
-                        placeholder='Buscar cortes premium...' 
-                        onChange={(e) => onSearch && onSearch(e.target.value)}
-                        className='bg-transparent border-none outline-none text-white text-sm w-full placeholder-brand-gray/70' 
-                    />
-                </div>
-
-                {/* Iconos de Acción */}
-                <div className='flex items-center gap-4 md:gap-6'>
-                    <span onClick={() => onNavigate('catalog')} className='text-white hover:text-brand-orange font-bold cursor-pointer hidden md:block text-sm'>CATÁLOGO</span>
-                    <FaSearch className='text-brand-gray hover:text-white cursor-pointer md:hidden' /> {/* Lupa móvil */}
-                    
-                    {/* ÍCONO DE USUARIO: Ahora es interactivo */}
-                    <div 
-                        onClick={onUserClick}
-                        className="flex items-center gap-2 cursor-pointer hover:text-brand-orange transition-colors"
-                        title={currentUser ? "Mi Cuenta" : "Iniciar Sesión"}
-                    >
-                        <FaUser className={currentUser ? "text-brand-orange" : "text-brand-gray"} />
-                        {currentUser && <span className="text-xs hidden md:inline font-bold">Hola, {currentUser.name ? currentUser.name.split(' ')[0] : currentUser.full_name?.split(' ')[0]}</span>}
-                    </div>
-
-                    {/* Botón Cerrar Sesión (Solo si hay usuario) */}
-                    {currentUser && (
-                        <button 
-                            onClick={onLogout}
-                            className="text-brand-gray hover:text-red-500 transition-colors flex items-center gap-1 ml-2"
-                            title="Cerrar Sesión"
-                        >
-                            <FaSignOutAlt className="text-sm" />
-                        </button>
-                    )}
-
-                    {/* Botón Carrito */}
-                    <div onClick={() => setIsCartOpen(true)} className='relative cursor-pointer group'>
-                        {totalItems > 0 && (
-                            <span className='absolute -top-2 -right-2 bg-brand-orange text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold border-2 border-brand-brown-dark animate-bounce z-10'>
-                                {totalItems}
-                            </span>
-                        )}
-                        <div className='bg-brand-orange px-3 py-2 rounded-full flex items-center gap-2 hover:bg-orange-600 transition-all shadow-lg shadow-orange-500/20 group-hover:scale-105'>
-                            <FaShoppingBag className='text-white text-sm' />
-                            {/* Ocultamos precio en móvil muy pequeño */}
-                            <span className='text-white text-xs font-bold hidden sm:inline'>${cartTotal.toFixed(2)}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    );
-};
 
 // ... (HeroSection, CategoriesSection, Footer se mantienen IGUAL que antes)
 const HeroSection = ({ onCtaClick, config }) => {
@@ -449,7 +374,7 @@ const MainContent = () => {
             onBack={() => setView('home')} 
         />;
     } else if (view === 'profile') { 
-        currentView = <UserProfilePage />;
+        currentView = <UserProfilePage user={currentUser} onLogout={handleLogout} onBack={() => setView('home')} />;
     } else if (view === 'admin-dashboard' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
         currentView = (
             <AdminLayout 

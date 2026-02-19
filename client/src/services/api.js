@@ -14,12 +14,31 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('don_filete_token');
     if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+        // Asegurarse de que no haya comillas extra si se guardó mal JSON.stringify
+        const cleanToken = token.replace(/^"(.*)"$/, '$1'); 
+        config.headers.Authorization = `Br ${cleanToken}`.replace('Br ', 'Bearer ');
     }
     return config;
 }, (error) => {
     return Promise.reject(error);
 });
+
+// NUEVO: INTERCEPTOR DE RESPUESTA (Autocierre de Sesión si token falla)
+api.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+            console.warn("Sesión invalidada: " + error.message);
+            localStorage.removeItem('don_filete_token');
+            localStorage.removeItem('don_filete_user');
+            // Forzar recarga completa para limpiar estados de React
+            if (!window.location.search.includes('session_expired')) {
+                window.location.href = '/?session_expired=true';
+            }
+        }
+        return Promise.reject(error);
+    }
+);
 
 export const getProducts = async () => {
     try {

@@ -20,19 +20,7 @@ export const AdminOrders = () => {
     const fetchOrders = async (silent = false) => {
         if (!silent) setLoading(true);
         try {
-            // Construir query params
-            const params = new URLSearchParams(filters); 
-            // Nota: URLSearchParams constructor acepta objeto directo si valores son strings
-            // Pero filters tiene propiedades que coinciden.
-            // Mejor mantener la logica explicita o asegurar que `filters` es compatible.
-            // Para mantener compatibilidad con el código anterior, usare la logica explicita o el objeto filters directo si funciona.
-            // El codigo anterior construia params manualmente.
-            
-            const queryParams = new URLSearchParams();
-            if (filters.status) queryParams.append('status', filters.status);
-            if (filters.search) queryParams.append('search', filters.search);
-            if (filters.date) queryParams.append('date', filters.date);
-
+            const queryParams = { ...filters }; // Usar objeto directo para axios
             const res = await api.get('/orders', { params: queryParams });
             setOrders(res.data);
         } catch (err) { 
@@ -42,18 +30,18 @@ export const AdminOrders = () => {
         }
     };
 
-    // Debounce para búsqueda o efecto al cambiar filtros
+    // Efecto para carga inicial y cambios de filtros
     useEffect(() => { 
-        // 1. Carga inicial o cambio de filtros
         fetchOrders();
+    }, [filters]); 
 
-        // 2. Polling (Actualización automática cada 5 segundos)
+    // Polling separado -> depende de filters para usar los valores actuales en el closure
+    useEffect(() => {
         const interval = setInterval(() => {
-            fetchOrders(true); // true = silent reload (sin spinner)
+            fetchOrders(true); 
         }, 5000);
-
         return () => clearInterval(interval);
-    }, [filters]); // Se reinicia el intervalo si cambian los filtros (correcto comportamiento)
+    }, [filters]);
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
