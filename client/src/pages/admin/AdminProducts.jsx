@@ -19,7 +19,7 @@ export const AdminProducts = ({ onBack, user }) => {
 
     // Estado del Formulario
     const [formData, setFormData] = useState({
-        name: '', description: '', price: '', category_id: '', unit_type: 'KG', image: null, is_featured: 0
+        name: '', description: '', price: '', category_id: '', unit_type: 'KG', image: null, is_featured: 0, is_active: 1
     });
     const [previewUrl, setPreviewUrl] = useState(null);
 
@@ -27,7 +27,8 @@ export const AdminProducts = ({ onBack, user }) => {
     const fetchProducts = async () => {
         setLoading(true); // Asegurar loading true al iniciar
         try {
-            const res = await api.get('/products');
+            // Enviamos ?admin=true para ver productos ocultos
+            const res = await api.get('/products?admin=true');
             setProducts(res.data);
         } catch (error) {
             console.error(error);
@@ -74,12 +75,24 @@ export const AdminProducts = ({ onBack, user }) => {
                 category_id: product.category_id,
                 unit_type: product.unit_type,
                 image: null,
-                is_featured: product.is_featured ? 1 : 0
+                is_featured: product.is_featured ? 1 : 0,
+                is_active: product.is_active !== undefined ? product.is_active : 1
             });
             setPreviewUrl(product.image_url);
         } else {
+            // NUEVO PRODUCTO
             setIsEditing(false);
-            setFormData({ name: '', description: '', price: '', category_id: categories.length > 0 ? categories[0].id : 1, unit_type: 'KG', image: null, is_featured: 0 });
+            setFormData({ 
+                name: '', 
+                description: '', 
+                price: '', 
+                category_id: categories.length > 0 ? categories[0].id : 1, 
+                unit_type: 'KG', 
+                image: null, 
+                // IMPORTANTE: is_featured debe ser 0 (No Destacado) por defecto
+                is_featured: 0,
+                is_active: 1
+            });
             setPreviewUrl(null);
         }
         setShowModal(true);
@@ -100,6 +113,7 @@ export const AdminProducts = ({ onBack, user }) => {
         // CORRECCIÓN DOCTOR: Asegurar que se envíe '1' o '0' como string, 
         // ya que FormData convierte todo a string
         data.append('is_featured', formData.is_featured ? '1' : '0');
+        data.append('is_active', formData.is_active ? '1' : '0');
 
         if (formData.image) data.append('image', formData.image);
 
@@ -118,9 +132,17 @@ export const AdminProducts = ({ onBack, user }) => {
 
     // BORRAR
     const handleDelete = async (id) => {
-        if (window.confirm("¿Seguro que quieres borrar este corte?")) {
+        if (!window.confirm("¿Seguro que quieres borrar este corte?")) return;
+        
+        try {
             await api.delete(`/products/${id}`);
+            // Recargar tabla solo si tuvo éxito
             fetchProducts();
+            alert("Producto eliminado correctamente.");
+        } catch (error) {
+            console.error(error);
+            const msg = error.response?.data?.error || "Error al eliminar el producto.";
+            alert(`No se pudo eliminar: \n${msg}`);
         }
     };
 
@@ -231,6 +253,10 @@ export const AdminProducts = ({ onBack, user }) => {
                                                 {product.name}
                                                 {product.is_featured === 1 && <FaStar className="text-yellow-400 text-xs" title="Destacado"/>}
                                              </div>
+                                             {/* Badge de Visibilidad */}
+                                             {product.is_active === 0 && (
+                                                <span className="text-[10px] bg-red-500/10 text-red-400 border border-red-500/20 px-1.5 rounded uppercase font-bold tracking-wider">Oculto</span>
+                                             )}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
@@ -277,6 +303,7 @@ export const AdminProducts = ({ onBack, user }) => {
                                     </div>
                                 )}
                                 {product.is_featured === 1 && <div className="absolute top-2 right-2 bg-yellow-400 text-brand-brown-dark text-[10px] font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1"><FaStar /> TOP</div>}
+                                {product.is_active === 0 && <div className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1">OCULTO</div>}
                             </div>
                             <div className="p-4">
                                 <div className="mb-2 h-10">
@@ -361,14 +388,26 @@ export const AdminProducts = ({ onBack, user }) => {
                             </div>
 
                             {/* Switch DESTACADO */}
-                            <div className="flex items-center gap-3 bg-brand-brown-dark p-3 rounded-lg border border-brand-brown-light/30 mt-4 cursor-pointer" onClick={() => setFormData({...formData, is_featured: !formData.is_featured})}>
-                                <div className={`w-10 h-6 rounded-full p-1 transition-colors ${formData.is_featured ? 'bg-brand-orange' : 'bg-gray-600'}`}>
-                                    <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${formData.is_featured ? 'translate-x-4' : 'translate-x-0'}`} />
+                            <div className="flex gap-4">
+                                <div className="flex-1 flex items-center gap-3 bg-brand-brown-dark p-3 rounded-lg border border-brand-brown-light/30 mt-4 cursor-pointer hover:border-brand-orange/50 transition-colors" onClick={() => setFormData({...formData, is_featured: !formData.is_featured})}>
+                                    <div className={`w-10 h-6 rounded-full p-1 transition-colors ${formData.is_featured ? 'bg-brand-orange' : 'bg-gray-600'}`}>
+                                        <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${formData.is_featured ? 'translate-x-4' : 'translate-x-0'}`} />
+                                    </div>
+                                    <span className="text-sm font-bold text-white flex items-center gap-2">
+                                        <FaStar className={formData.is_featured ? "text-yellow-400" : "text-gray-500"} />
+                                        Destacado
+                                    </span>
                                 </div>
-                                <span className="text-sm font-bold text-white flex items-center gap-2">
-                                    <FaStar className={formData.is_featured ? "text-yellow-400" : "text-gray-500"} />
-                                    ¿Destacar en Home?
-                                </span>
+
+                                {/* Switch VISIBLE (Nuevo) */}
+                                <div className="flex-1 flex items-center gap-3 bg-brand-brown-dark p-3 rounded-lg border border-brand-brown-light/30 mt-4 cursor-pointer hover:border-brand-orange/50 transition-colors" onClick={() => setFormData({...formData, is_active: !formData.is_active})}>
+                                    <div className={`w-10 h-6 rounded-full p-1 transition-colors ${formData.is_active ? 'bg-green-500' : 'bg-gray-600'}`}>
+                                        <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${formData.is_active ? 'translate-x-4' : 'translate-x-0'}`} />
+                                    </div>
+                                    <span className="text-sm font-bold text-white">
+                                        {formData.is_active ? 'Visible' : 'Oculto'}
+                                    </span>
+                                </div>
                             </div>
 
                             <textarea name="description" value={formData.description} onChange={handleChange} placeholder="Descripción breve..." className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white outline-none focus:border-brand-orange h-24"></textarea>
