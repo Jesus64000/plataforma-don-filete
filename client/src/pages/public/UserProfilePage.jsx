@@ -3,6 +3,61 @@ import { api } from '../../services/api';
 import { usePagination } from '../../hooks/usePagination';
 import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 
+// Subcomponente: Cambiar Password
+const ChangePasswordForm = ({ userId }) => {
+    const [passData, setPassData] = useState({ current: '', new: '', confirm: '' });
+    const [loading, setLoading] = useState(false);
+
+    const handleChangePass = async (e) => {
+        e.preventDefault();
+        if (!passData.current || !passData.new) return alert("Completa los campos");
+        if (passData.new !== passData.confirm) return alert("Las contraseñas nuevas no coinciden");
+        
+        setLoading(true);
+        try {
+            await api.post('/auth/change-password', {
+                currentPassword: passData.current,
+                newPassword: passData.new
+            });
+            alert("Contraseña actualizada con éxito ✅");
+            setPassData({ current: '', new: '', confirm: '' });
+        } catch (error) {
+            alert(error.response?.data?.message || "Error al cambiar contraseña");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="bg-brand-brown-dark/30 p-6 rounded-2xl border border-brand-brown-light/10 mt-6">
+            <h3 className="text-xl font-bold font-display text-white mb-4 flex items-center gap-2">
+                <FaIdCard className="text-brand-orange" /> Seguridad
+            </h3>
+            <form onSubmit={handleChangePass} className="space-y-4">
+                <div>
+                    <label className="text-sm font-bold text-brand-gray mb-1 block">Contraseña Actual</label>
+                    <input type="password" value={passData.current} onChange={e => setPassData({...passData, current: e.target.value})} className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label className="text-sm font-bold text-brand-gray mb-1 block">Nueva Contraseña</label>
+                        <input type="password" value={passData.new} onChange={e => setPassData({...passData, new: e.target.value})} className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" />
+                    </div>
+                    <div>
+                        <label className="text-sm font-bold text-brand-gray mb-1 block">Repetir Nueva</label>
+                        <input type="password" value={passData.confirm} onChange={e => setPassData({...passData, confirm: e.target.value})} className="w-full bg-brand-brown border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none" />
+                    </div>
+                </div>
+                <div className="text-right">
+                    <button disabled={loading} className="bg-brand-orange text-white px-6 py-2 rounded-xl font-bold hover:bg-orange-600 transition-colors disabled:opacity-50">
+                        {loading ? 'Guardando...' : 'Cambiar Contraseña'}
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+};
+
 export const UserProfilePage = ({ user, onLogout, onBack }) => {
     const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'data'
     const [orders, setOrders] = useState([]);
@@ -309,8 +364,9 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                             <button type="submit" className="w-full md:w-auto bg-brand-orange hover:bg-orange-600 text-white py-3 px-8 rounded-xl font-bold shadow-lg transition-all transform hover:scale-105">
                                 Guardar Cambios
                             </button>
-                        </form>
-                    </div>
+                        </form>                        
+                        {/* SECCIÓN SEGURIDAD */}
+                        <ChangePasswordForm userId={user.id} />                    </div>
                 )}
             </div>
         </div>

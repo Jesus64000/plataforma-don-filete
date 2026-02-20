@@ -3,7 +3,7 @@ import { api } from '../../services/api';
 import { FaUser, FaLock, FaArrowRight } from 'react-icons/fa';
 import logo from '../../assets/LOGO_DON_FILETE.png';
 
-export const LoginPage = ({ onLoginSuccess, onRegisterClick, onBack }) => {
+export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, onBack }) => {
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -72,6 +72,12 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onBack }) => {
                                 onChange={(e) => setFormData({...formData, password: e.target.value})}
                             />
                         </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                        <button type="button" onClick={onForgotPassword} className="text-xs text-brand-gray hover:text-brand-orange">
+                            ¿Olvidaste tu contraseña?
+                        </button>
                     </div>
 
                     {error && <p className="text-red-400 text-sm text-center bg-red-900/20 p-2 rounded-lg">{error}</p>}

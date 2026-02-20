@@ -24,6 +24,8 @@ import { ProductDetailPage } from './pages/public/ProductDetailPage';
 import { UserProfilePage } from './pages/public/UserProfilePage'; // Importamos Perfil
 import { OrderSuccessPage } from './pages/public/OrderSuccessPage';
 import { LoginPage } from './pages/public/LoginPage';
+import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
 
 import { RegisterPage } from './pages/public/RegisterPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -297,6 +299,7 @@ const MainContent = () => {
     const [globalSearch, setGlobalSearch] = useState(''); 
     const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
+    const [resetToken, setResetToken] = useState(null); // Nuevo estado para token de recuperación
     const [storeConfig, setStoreConfig] = useState({ is_open: true }); // Nuevo Estado Global
     const [quickViewProduct, setQuickViewProduct] = useState(null); // Estado para modal de vista rápida
     const { addToCart } = useCart();
@@ -320,7 +323,17 @@ const MainContent = () => {
                 console.error(err);
                 setLoading(false);
             });
+// Verificar si es una URL de recuperación de contraseña
+        const path = window.location.pathname;
+        if (path.startsWith('/reset-password/')) {
+            const token = path.split('/')[2];
+            if (token) {
+                setResetToken(token);
+                setView('reset-password');
+            }
+        }
 
+        
         const savedUser = localStorage.getItem('don_filete_user');
         if (savedUser) setCurrentUser(JSON.parse(savedUser));
     }, []);
@@ -367,7 +380,17 @@ const MainContent = () => {
         currentView = <LoginPage 
             onLoginSuccess={handleLoginSuccess} 
             onRegisterClick={() => setView('register')}
+            onForgotPassword={() => setView('forgot-password')}
             onBack={() => setView('home')} 
+        />;
+    } else if (view === 'forgot-password') {
+        currentView = <ForgotPasswordPage 
+            onBack={() => setView('login')} 
+        />;
+    } else if (view === 'reset-password') {
+        currentView = <ResetPasswordPage 
+            token={resetToken}
+            onSuccess={() => setView('login')} 
         />;
     } else if (view === 'register') {
         currentView = <RegisterPage 

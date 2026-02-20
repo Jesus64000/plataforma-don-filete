@@ -26,6 +26,8 @@ Almacena la información de todos los actores del sistema.
 | `phone` | VARCHAR(20) | Número de contacto |
 | `identification_id` | VARCHAR(20) | Cédula de Identidad (CI) |
 | `is_active` | BOOLEAN | Estado de la cuenta (Soft delete) |
+| `reset_password_token` | VARCHAR(255) | Token único para recuperación de contraseña |
+| `reset_password_expires` | DATETIME | Fecha de expiración del token de recuperación |
 
 ### 2. `categories` (Categorías de Productos)
 Clasificación del inventario (ej: Res, Cerdo, Pollo).

@@ -10,6 +10,9 @@ Documentación de los endpoints disponibles en el backend de la plataforma.
 | POST | `/auth/login` | Iniciar sesión | `{ email, password }` | No |
 | POST | `/auth/register` | Registro de clientes | `{ full_name, email, password }` | No |
 | POST | `/auth/logout` | Cerrar sesión (Frontend logic) | - | No |
+| POST | `/auth/change-password` | Cambiar contraseña estando logueado | `{ currentPassword, newPassword }` | **Sí** |
+| POST | `/auth/forgot-password` | Solicitar link de recuperación | `{ email }` | No |
+| PUT | `/auth/reset-password/:token` | Establecer nueva contraseña | `{ password }` | No |
 
 ## 👤 Usuarios (`/users`)
 

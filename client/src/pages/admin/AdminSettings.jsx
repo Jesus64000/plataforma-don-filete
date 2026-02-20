@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag } from 'react-icons/fa';
+import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock } from 'react-icons/fa';
 import { SketchPicker } from 'react-color';
 
 // Reusable Style Control Component
@@ -76,7 +76,88 @@ const InputGroup = ({ label, icon: Icon, value, onChange, placeholder = '' }) =>
 );
 
 
+// Componente de Cambio de Contraseña (Interno)
+const PasswordChangeForm = () => {
+    const [passData, setPassData] = useState({ current: '', new: '', confirm: '' });
+    const [loading, setLoading] = useState(false);
+
+    const handleChangePass = async (e) => {
+        e.preventDefault();
+        
+        if (!passData.current || !passData.new) return alert("Completa los campos");
+        if (passData.new !== passData.confirm) return alert("Las contraseñas nuevas no coinciden");
+        if (passData.new.length < 6) return alert("La contraseña debe tener al menos 6 caracteres");
+
+        setLoading(true);
+        try {
+            await api.post('/auth/change-password', {
+                currentPassword: passData.current,
+                newPassword: passData.new
+            });
+            alert("Contraseña actualizada con éxito ✅");
+            setPassData({ current: '', new: '', confirm: '' });
+        } catch (error) {
+            console.error(error);
+            alert(error.response?.data?.message || "Error al cambiar contraseña");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleChangePass} className="space-y-6">
+            <div>
+                <label className="text-sm font-bold text-brand-gray mb-1 block">Contraseña Actual</label>
+                <input 
+                    type="password" 
+                    value={passData.current}
+                    onChange={e => setPassData({...passData, current: e.target.value})}
+                    className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none placeholder-brand-gray/30"
+                    placeholder="************"
+                />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label className="text-sm font-bold text-brand-gray mb-1 block">Nueva Contraseña</label>
+                    <input 
+                        type="password" 
+                        value={passData.new}
+                        onChange={e => setPassData({...passData, new: e.target.value})}
+                        className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none placeholder-brand-gray/30"
+                        placeholder="Mínimo 6 caracteres"
+                    />
+                </div>
+                <div>
+                    <label className="text-sm font-bold text-brand-gray mb-1 block">Confirmar Nueva</label>
+                    <input 
+                        type="password" 
+                        value={passData.confirm}
+                        onChange={e => setPassData({...passData, confirm: e.target.value})}
+                        className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none placeholder-brand-gray/30"
+                        placeholder="Repite la nueva contraseña"
+                    />
+                </div>
+            </div>
+
+            <div className="pt-4 flex justify-end">
+                <button 
+                    type="button"
+                    onClick={handleChangePass}
+                    disabled={loading}
+                    className="bg-brand-orange text-white px-8 py-3 rounded-xl font-bold hover:bg-orange-600 transition-colors disabled:opacity-50 shadow-lg flex items-center gap-2"
+                >
+                    {loading ? 'Actualizando...' : <><FaSave /> Actualizar Contraseña</>}
+                </button>
+            </div>
+        </form>
+    );
+};
+
+// COMPONENTE PRINCIPAL
 export const AdminSettings = () => {
+    // ESTADOS
+    const [activeTab, setActiveTab] = useState('identity'); // 'identity' | 'hero' | 'promo' | 'security'
     const [config, setConfig] = useState({
         hero_title: '',
         hero_subtitle: '',
@@ -125,7 +206,8 @@ export const AdminSettings = () => {
     const [logoPreview, setLogoPreview] = useState(null);
 
     // UX States
-    const [actveTab, setActiveTab] = useState('identity'); // identity, hero, promo
+    // NOTA: 'activeTab' ya está definido arriba al inicio del componente, 
+    // así que borramos esta línea duplicada y mal escrita 'actveTab'
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState([]);
 
@@ -239,19 +321,20 @@ export const AdminSettings = () => {
                     {id: 'identity', label: 'Marca y Contacto', icon: FaStore},
                     {id: 'hero', label: 'Portada (Hero)', icon: FaImage},
                     {id: 'promo', label: 'Promociones', icon: FaPalette},
+                    {id: 'security', label: 'Seguridad', icon: FaLock},
                 ].map(tab => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-2 px-6 py-3 rounded-t-xl font-bold transition-all whitespace-nowrap relative ${
-                            actveTab === tab.id 
+                            activeTab === tab.id 
                             ? 'bg-brand-brown text-brand-orange shadow-inner' 
                             : 'text-brand-gray hover:text-white hover:bg-brand-brown/30'
                         }`}
                     >
-                        <tab.icon className={actveTab === tab.id ? 'text-brand-orange' : ''} /> 
+                        <tab.icon className={activeTab === tab.id ? 'text-brand-orange' : ''} /> 
                         {tab.label}
-                        {actveTab === tab.id && (
+                        {activeTab === tab.id && (
                             <div className="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange rounded-t-full"></div>
                         )}
                     </button>
@@ -261,7 +344,7 @@ export const AdminSettings = () => {
             <form onSubmit={handleSubmit} className="bg-brand-brown p-6 md:p-8 rounded-2xl border border-brand-brown-light/20 shadow-2xl">
                 
                 {/* --- TAB: IDENTIDAD --- */}
-                {actveTab === 'identity' && (
+                {activeTab === 'identity' && (
                     <div className="space-y-8 animate-fade-in">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-4">
@@ -317,7 +400,7 @@ export const AdminSettings = () => {
                 )}
 
                 {/* --- TAB: HERO (PORTADA) --- */}
-                {actveTab === 'hero' && (
+                {activeTab === 'hero' && (
                     <div className="space-y-8 animate-fade-in">
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                             <div className="lg:col-span-2 space-y-4">
@@ -390,7 +473,7 @@ export const AdminSettings = () => {
                 )}
 
                 {/* --- TAB: PROMO --- */}
-                {actveTab === 'promo' && (
+                {activeTab === 'promo' && (
                     <div className="space-y-8 animate-fade-in">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                             <div className="space-y-4">
@@ -455,6 +538,22 @@ export const AdminSettings = () => {
                     </div>
                 )}
 
+                {/* --- TAB: SEGURIDAD --- */}
+                {activeTab === 'security' && (
+                    <div className="animate-fade-in max-w-2xl mx-auto">
+                        <div className="text-center mb-8">
+                            <div className="w-16 h-16 bg-brand-orange/20 rounded-full flex items-center justify-center mx-auto mb-4 text-brand-orange">
+                                <FaLock className="text-3xl" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white mb-2">Seguridad de la Cuenta</h2>
+                            <p className="text-brand-gray text-sm">Actualiza tu contraseña de acceso al panel administrativo.</p>
+                        </div>
+                        
+                        <div className="bg-brand-brown-dark/30 p-8 rounded-2xl border border-brand-brown-light/10 shadow-xl">
+                           <PasswordChangeForm />
+                        </div>
+                    </div>
+                )}
             </form>
         </div>
     );

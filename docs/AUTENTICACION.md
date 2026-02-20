@@ -61,5 +61,15 @@ Existen funciones que interceptan las peticiones:
 
 ## 🔑 Manejo de Contraseñas
 
+### Almacenamiento Seguro
 *   Nunca se guardan contraseñas en texto plano.
 *   Se utiliza **Bcrypt** con un *salt* automático para hashear las contraseñas al registrarse o cambiarlas.
+
+### Recuperación de Contraseña (Forgot Password)
+El sistema implementa un flujo seguro de recuperación vía correo electrónico:
+1.  **Solicitud**: El usuario ingresa su email en la pantalla de "Olvidé contraseña".
+2.  **Token**: El servidor genera un token único y temporal (expira en 1 hora) y lo guarda en la base de datos.
+3.  **Correo**: Se envía un email al usuario con un enlace que contiene dicho token (ej: `.../reset-password/TOKEN123`).
+4.  **Restablecimiento**: Al hacer clic, el usuario accede a una pantalla donde puede ingresar su nueva contraseña. El servidor valida que el token exista y no haya expirado antes de actualizar el hash.
+
+## 🛡 Roles y Permisos (RBAC)

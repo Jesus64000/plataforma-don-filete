@@ -27,7 +27,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
-        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        // Ignorar redirección si el error viene del login (es normal que falle por contraseña)
+        const isLoginRequest = error.config && error.config.url && error.config.url.includes('/auth/login');
+
+        if (!isLoginRequest && error.response && (error.response.status === 401 || error.response.status === 403)) {
             console.warn("Sesión invalidada: " + error.message);
             localStorage.removeItem('don_filete_token');
             localStorage.removeItem('don_filete_user');

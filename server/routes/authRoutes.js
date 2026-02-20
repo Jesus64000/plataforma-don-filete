@@ -6,9 +6,16 @@ const authController = require('../controllers/authController');
 router.post('/register', authController.register); // Ojo: Luego protegeremos esta
 router.post('/login', authController.login);
 
-// Ruta de Prueba Protegida
+// Rutas Protegidas
 router.get('/me', authController.protect, (req, res) => {
     res.json({ message: "Si ves esto, estás logueado", user: req.user });
 });
+
+// Nueva ruta para cambiar contraseña
+router.post('/change-password', authController.protect, authController.changePassword);
+
+// Rutas de Recuperación
+router.post('/forgot-password', authController.forgotPassword);
+router.put('/reset-password/:token', authController.resetPassword);
 
 module.exports = router;

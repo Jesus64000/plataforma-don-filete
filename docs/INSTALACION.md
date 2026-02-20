@@ -51,6 +51,15 @@ El proyecto es un monorepo que contiene tanto el cliente como el servidor:
     DB_NAME=don_filete_db
     JWT_SECRET=tu_secreto_super_seguro
     CLIENT_URL=http://localhost:5173
+
+    # Configuración de Email (Nodemailer) - Requerido para Recuperar Contraseña
+    SMTP_HOST=smtp.gmail.com
+    SMTP_PORT=587
+    SMTP_EMAIL=tu_email@gmail.com
+    SMTP_PASSWORD=tu_app_password
+    FROM_EMAIL=no-reply@donfilete.com
+    FROM_NAME="Don Filete Notificaciones"
+    FRONTEND_URL=http://localhost:5173
     ```
 
 4.  Inicia el servidor en modo desarrollo:

@@ -1,6 +1,8 @@
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const sendEmail = require('../utils/emailService');
 
 const SECRET_KEY = process.env.JWT_SECRET || 'super_secreto_don_filete';
 
@@ -94,8 +96,139 @@ exports.protect = (req, res, next) => {
 // 4. VERIFICAR ROL (Solo Admins)
 exports.adminOnly = (req, res, next) => {
     const role = req.user.role ? req.user.role.toUpperCase() : '';
+    console.log("Verifying Admin Role:", role); // Debug
     if (role !== 'ADMIN' && role !== 'OWNER') {
         return res.status(403).json({ message: 'Acceso restringido a Gerencia 👔' });
     }
     next();
+};
+
+// 5. CAMBIO DE CONTRASEÑA (Usuario Logueado)
+exports.changePassword = async (req, res) => {
+    // Obtenemos los datos del body y del usuario autenticado (req.user viene del middleware protect)
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user.id;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: 'Por favor ingrese ambas contraseñas' });
+    }
+
+    try {
+        // 1. Buscar al usuario en la BD para obtener su hash actual
+        const [users] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+        
+        if (users.length === 0) {
+            return res.status(404).json({ message: 'Usuario no encontrado' });
+        }
+
+        const user = users[0];
+
+        // 2. Verificar que la contraseña actual ingresada sea correcta
+        const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+        if (!isMatch) {
+            return res.status(401).json({ message: 'La contraseña actual es incorrecta' });
+        }
+
+        // 3. Encriptar la nueva contraseña
+        const salt = await bcrypt.genSalt(10);
+        const newHash = await bcrypt.hash(newPassword, salt);
+
+        // 4. Actualizar en la BD
+        await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, userId]);
+
+        res.json({ message: 'Contraseña actualizada correctamente 🔒' });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al actualizar contraseña' });
+    }
+};
+
+// 6. RECUPERAR CONTRASEÑA (Solicitar Link)
+exports.forgotPassword = async (req, res) => {
+    const { email } = req.body;
+    try {
+        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        if (users.length === 0) {
+            return res.status(404).json({ message: 'No existe usuario con ese email' });
+        }
+        const user = users[0];
+
+        // Generar Token
+        const resetToken = crypto.randomBytes(20).toString('hex');
+        // Hash del token para guardar en BD (Seguridad extra, aunque opcional, aquí guardaremos directo para simplificar o hash simple)
+        // Para simplificar debugging guardaremos el token tal cual, en producción idealmente hash.
+        const resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hora
+
+        await pool.query('UPDATE users SET reset_password_token = ?, reset_password_expires = ? WHERE id = ?', 
+            [resetToken, resetPasswordExpires, user.id]);
+
+        // URL de Reset (Apunta al FRONTEND)
+        // Asumimos que el front corre en puerto 5173 por defecto, o usar variable de entorno
+        const frontUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const resetUrl = `${frontUrl}/reset-password/${resetToken}`;
+
+        const message = `
+            <h1>Recuperación de Contraseña</h1>
+            <p>Has solicitado restablecer tu contraseña en Don Filete.</p>
+            <p>Haz clic en el siguiente enlace para crear una nueva contraseña:</p>
+            <a href="${resetUrl}" clicktracking=off>${resetUrl}</a>
+            <p>Este enlace expira en 1 hora.</p>
+        `;
+
+        try {
+            await sendEmail({
+                email: user.email,
+                subject: 'Recuperar Contraseña - Don Filete',
+                message
+            });
+            res.status(200).json({ message: 'Correo de recuperación enviado 📧' });
+        } catch (err) {
+            console.error("Email Error:", err);
+            // Si falla el email, limpiamos el token
+            await pool.query('UPDATE users SET reset_password_token = NULL, reset_password_expires = NULL WHERE id = ?', [user.id]);
+            return res.status(500).json({ message: 'Error al enviar el correo' });
+        }
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error del servidor' });
+    }
+};
+
+// 7. RESTABLECER CONTRASEÑA (Usar Link)
+exports.resetPassword = async (req, res) => {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    try {
+        // Buscar usuario con ese token y que no haya expirado
+        // La fecha de expiración debe ser MAYOR a ahora
+        const [users] = await pool.query(
+            'SELECT * FROM users WHERE reset_password_token = ? AND reset_password_expires > NOW()', 
+            [token]
+        );
+
+        if (users.length === 0) {
+            return res.status(400).json({ message: 'Token inválido o expirado' });
+        }
+
+        const user = users[0];
+
+        // Encriptar nueva contraseña
+        const salt = await bcrypt.genSalt(10);
+        const hash = await bcrypt.hash(password, salt);
+
+        // Actualizar password y limpiar tokens
+        await pool.query(
+            'UPDATE users SET password_hash = ?, reset_password_token = NULL, reset_password_expires = NULL WHERE id = ?',
+            [hash, user.id]
+        );
+
+        res.status(200).json({ message: 'Contraseña restablecida exitosamente 🎉' });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al restablecer contraseña' });
+    }
 };
