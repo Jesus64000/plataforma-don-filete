@@ -99,6 +99,7 @@ Abre una **nueva** terminal (sin cerrar la del backend), navega a la carpeta de 
 ```bash
 cd client
 npm install
+npm install sweetalert2
 ```
 
 ### 3.2. Vinculación del API
