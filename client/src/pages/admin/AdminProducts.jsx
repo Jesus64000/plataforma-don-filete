@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { usePagination } from '../../hooks/usePagination';
+import { useCurrency } from '../../context/CurrencyContext';
 
 export const AdminProducts = ({ onBack, user }) => {
+    const { formatPrice } = useCurrency();
     const isFullAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -265,7 +267,7 @@ export const AdminProducts = ({ onBack, user }) => {
                                             {categories.find(c => c.id === product.category_id)?.name || 'General'}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-brand-orange font-bold text-base">${product.price}</td>
+                                    <td className="px-6 py-4 text-brand-orange font-bold text-base">{formatPrice(product.price)}</td>
                                     <td className="px-6 py-4">
                                         <button onClick={() => toggleStock(product)} className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider border transition-all ${product.stock_status === 'AVAILABLE' ? 'border-green-500/30 text-green-400 bg-green-500/10 hover:bg-green-500/20' : 'border-red-500/30 text-red-400 bg-red-500/10 hover:bg-red-500/20'}`}>
                                             {product.stock_status === 'AVAILABLE' ? 'DISPONIBLE' : 'AGOTADO'}
@@ -310,7 +312,7 @@ export const AdminProducts = ({ onBack, user }) => {
                                     <h3 className="font-bold text-white leading-tight line-clamp-2 text-sm">{product.name}</h3>
                                 </div>
                                 <div className="flex justify-between items-center">
-                                    <span className="text-brand-orange font-bold text-lg">${product.price}</span>
+                                    <span className="text-brand-orange font-bold text-lg">{formatPrice(product.price)}</span>
                                     <button onClick={() => toggleStock(product)} className={`w-3 h-3 rounded-full transition-all ${product.stock_status === 'AVAILABLE' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] hover:bg-green-400' : 'bg-red-500 hover:bg-red-400'}`} title="Cambiar Stock"></button>
                                 </div>
                             </div>

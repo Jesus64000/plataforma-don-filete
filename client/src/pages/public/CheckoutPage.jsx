@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../../context/CartContext';
+import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaWhatsapp, FaStore, FaMotorcycle, FaArrowLeft, FaSpinner, FaCheck, FaUser, FaPhone } from 'react-icons/fa';
 import { api } from '../../services/api'; // Conexión al Backend
 
 export const CheckoutPage = ({ onBack, onSuccess, config }) => {
     const { cartItems: cart, cartTotal, clearCart } = useCart();
-    
+    const { bcvRate, loading: currencyLoading } = useCurrency(); // Extraer bcvRate
+
     // Estados
     const [deliveryMethod, setDeliveryMethod] = useState('DELIVERY'); // 'DELIVERY' | 'PICKUP'
     const [isThirdParty, setIsThirdParty] = useState(false); // ¿Recibe otro?
@@ -74,8 +76,6 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
 
         try {
             // 2. Preparar Datos para la Base de Datos
-            const currentUser = JSON.parse(localStorage.getItem('don_filete_user'));
-            const userId = currentUser ? currentUser.id : 1; // ID 1 (Admin) como fallback si es invitado
             const orderCode = `ORD-${Date.now().toString().slice(-6)}`; // Generar código único
 
             // Decidir quién recibe
@@ -83,7 +83,6 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
             const finalReceiverPhone = isThirdParty ? formData.receiverPhone : formData.phone;
 
             const payload = {
-                user_id: userId,
                 order_code: orderCode,
                 total_amount: cartTotal,
                 delivery_method: deliveryMethod,
@@ -102,7 +101,8 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
             await api.post('/orders', payload);
 
             // 4. PREPARAR WHATSAPP 📱
-            const message = `Hola Don Filete! 🥩\nAcabo de realizar el pedido *${orderCode}*.\n\n👤 Cliente: ${formData.name}\n📦 Recibe: ${finalReceiverName}\n💰 Total: $${cartTotal.toFixed(2)}\n🛵 Entrega: ${deliveryMethod}\n\nQuedo atento para coordinar el pago.`;
+            const totalBs = bcvRate ? (cartTotal * bcvRate).toFixed(2) : 'N/A';
+            const message = `Hola Don Filete! 🥩\nAcabo de realizar el pedido *${orderCode}*.\n\n👤 Cliente: ${formData.name}\n📦 Recibe: ${finalReceiverName}\n💰 Total: $${cartTotal.toFixed(2)} (Ref. Bs. ${totalBs})\n🛵 Entrega: ${deliveryMethod}\n\nQuedo atento para coordinar el pago.`;
             const waNumber = config?.whatsapp_number || '584121673807';
             const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
             
@@ -110,7 +110,7 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
             setTimeout(() => {
                 window.open(waUrl, '_blank'); // Abrir WhatsApp
                 clearCart(); // Limpiar carrito
-                onSuccess({ name: formData.name, total: cartTotal.toFixed(2), orderCode }); // Ir a pantalla Gracias
+                onSuccess({ name: formData.name, total: cartTotal.toFixed(2), totalBs, orderCode }); // Ir a pantalla Gracias
             }, 1000);
 
         } catch (error) {
@@ -228,8 +228,25 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
                                 </div>
                             ))}
                         </div>
-                        <div className="border-t border-brand-brown-light/20 pt-4 flex justify-between text-xl font-bold text-white mb-8">
-                            <span>Total Estimado</span><span className="text-brand-orange">${cartTotal.toFixed(2)}</span>
+                        <div className="border-t border-brand-brown-light/20 pt-4 flex flex-col gap-2 mb-8">
+                            <div className="flex justify-between text-xl font-bold text-white">
+                                <span>Total a Pagar</span>
+                                <span className="text-brand-orange text-2xl">${cartTotal.toFixed(2)}</span>
+                            </div>
+                            
+                            {/* Mostrar equivalente en Bs */}
+                            <div className="flex justify-between text-sm font-bold bg-brand-brown-dark p-3 rounded-xl border border-brand-orange/20 shadow-inner">
+                                <span className="text-brand-gray flex items-center gap-2">
+                                    🇻🇪 Equivalente en Bs:
+                                </span>
+                                <span className="text-green-400">
+                                    {!currencyLoading && bcvRate ? `Bs. ${(cartTotal * bcvRate).toFixed(2)}` : 'Calculando...'}
+                                </span>
+                            </div>
+                            
+                            {!currencyLoading && bcvRate && (
+                                <p className="text-[10px] text-right text-brand-gray mt-1">Tasa referencial BCV: Bs. {bcvRate}</p>
+                            )}
                         </div>
 
                          {/* Botón Acción (MOVIDO AQUI) */}

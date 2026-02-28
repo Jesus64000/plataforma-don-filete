@@ -1,55 +1,37 @@
-# 🥩 Plataforma Don Filete
+# 🥩 Plataforma Don Filete: Documentación Oficial
 
-Bienvenido a la documentación oficial de la **Plataforma Don Filete**, una solución integral de comercio electrónico diseñada para la carnicería Don Filete. Este sistema permite gestionar ventas, inventario, clientes y pedidos de manera eficiente, ofreciendo una experiencia moderna tanto para los administradores como para los clientes finales.
+Bienvenido al HUB de documentación técnica y operativa de la **Plataforma Don Filete**, una solución integral de e-commerce y gestión empresarial del rubro cárnico.
 
-## 🚀 Visión General
+Este sistema de grado de producción permite gestionar ventas, inventario, clientes, despachos y contabilidad multimoneda (USD/VES) de manera ininterrumpida, ofreciendo una experiencia moderna, rápida y segura tanto para los administradores del negocio como para sus clientes finales.
 
-El proyecto consta de dos partes principales:
-1.  **Tienda Pública (Cliente):** Un catálogo interactivo donde los usuarios pueden explorar productos, registrarse, gestionar su perfil y realizar pedidos con generación automática de comprobantes y enlace directo a WhatsApp.
-2.  **Panel Administrativo:** Un dashboard completo para gestionar productos, categorías, pedidos, usuarios y configuraciones globales del sistema.
+## 🚀 Visión General del Sistema
 
-## ✨ Características Principales
+El proyecto consta de tres ejes fundamentales interconectados:
 
-### 🛒 Para Clientes
-*   **Catálogo Interactivo:** Búsqueda y filtrado de productos por categorías.
-*   **Carrito de Compras:** Gestión dinámica de productos antes de la compra.
-*   **Checkout Simplificado:** Proceso de pago optimizado con opciones de Delivery o Retiro.
-*   **Perfil de Usuario:** Historial de pedidos ("Mis Pedidos"), edición de datos personales y seguimiento de estado.
-*   **Integración WhatsApp:** Generación de mensajes pre-llenados para finalizar la compra.
-*   **Comprobantes PDF:** Descarga automática de tickets de pedido.
-
-### 🛠 Para Administradores y Empleados
-*   **Dashboard:** Métricas clave en tiempo real y accesos rápidos.
-*   **Gestión de Inventario:** CRUD completo de productos y categorías.
-*   **Gestión de Pedidos:** Flujo de cambio de estados (Pendiente -> Confirmado -> Entregado).
-*   **Roles Diferenciados:** Acceso completo para Dueños/Admins y acceso operativo restringido para Empleados (sin configuración sensible).
-*   **Panel Responsivo:** Interfaz adaptable a móviles para gestión en movimiento (con menú lateral deslizable).
-*   **Configuración Global:** Ajuste de textos y contacto (Solo Admins).
-
-## 📦 Tecnologías Utilizadas
-
-### Frontend (Cliente)
-*   **Framework:** React 19 (Vite)
-*   **Estilos:** Tailwind CSS 3.4
-*   **Iconos:** React Icons (FontAwesome, GameIcons, Lucide)
-*   **Utilidades:** Axios, React Router Dom, JSPDF, Framer Motion.
-
-### Backend (Servidor)
-*   **Runtime:** Node.js
-*   **Framework:** Express.js
-*   **Base de Datos:** MySQL (con Sequelize/mysql2)
-*   **Seguridad:** JWT (JSON Web Tokens), Bcrypt, Helmet, CORS.
-*   **Manejo de Archivos:** Multer.
-
-## 📚 Documentación Adicional
-
-Para más detalles técnicos, consulta los siguientes documentos en esta carpeta:
-
-*   [📥 Guía de Instalación](./INSTALACION.md) - Pasos para desplegar el proyecto localmente.
-*   [🏗 Arquitectura del Proyecto](./ARQUITECTURA.md) - Estructura de carpetas y flujo de datos.
-*   [🗄 Modelo de Datos](./MODELO_DATOS.md) - Esquema de la base de datos MySQL.
-*   [🔌 Endpoints de la API](./API_ENDPOINTS.md) - Documentación de las rutas del backend.
-*   [🔐 Autenticación](./AUTENTICACION.md) - Explicación del sistema de login y roles.
+1.  **Tienda Pública (B2C):** Un catálogo interactivo (Single Page Application) donde los usuarios exploran cortes, se registran, gestionan perfiles y realizan pedidos congelando precios oficiales en tiempo real. Culmina con generación de tickets y enrutamiento a WhatsApp.
+2.  **Panel Administrativo (ERP Interno):** Un Dashboard para gestionar Puntos de Venta, inventario de productos, roles de empleados, tasas cambiarias del BCV e impresión de recibos térmicos PDF (80mm).
+3.  **Motor Backend (API REST):** El servidor Node.js que valida Tokens (JWT), se defiende de inyecciones SQL, procesa cron-jobs de tasas del dólar y asegura que ninguna transacción sea expuesta o manipulada.
 
 ---
-© 2026 Plataforma Don Filete. Todos los derechos reservados.
+
+## 📚 Índice de Documentación (Wiki)
+
+Hemos desglosado toda la información del proyecto en módulos especializados según el rol del lector. Selecciona el manual que mejor se adapte a tus necesidades actuales:
+
+### ⚙️ Para DevOps y Desplegadores
+
+- [📖 Manual de Instalación](./manual_instalacion.md) - Guía exhaustiva paso a paso para levantar la base de datos, configurar variables de entorno (`.env`), y arrancar el servidor en entornos Locales o VPS de Producción.
+
+### 🧑‍💻 Para Ingenieros y Desarrolladores
+
+- [🏗️ Arquitectura del Sistema](./arquitectura_sistema.md) - Explicación detallada del flujo de datos, librerías del proyecto (React 19, Vite, Express) y el ciclo de vida de una transacción blindada de JWT.
+- [🗄️ Diccionario de Datos (BD)](./diccionario_datos.md) - Exploración del esquema relacional de MySQL, mapeo de tablas (Users, Orders, Config) y reglas de negocio para auditorías (`unit_price_snapshot`).
+- [🔌 Guía de Integración API](./guia_api.md) - Listado maestro de todos los Endpoints RESTful (`GET`, `POST`, `PUT`), rutas protegidas, body requerido y requerimientos de autorización para intercomunicar plataformas.
+
+### 👔 Para Dueños y Personal Operativo
+
+- [🥩 Manual de Usuario Administrativo](./manual_usuario.md) - Guía operativa sobre cómo interactuar con el Dashboard: despachar órdenes, cambiar estado a _Completado_, actualizar el catálogo, leer métricas e imprimir recibos térmicos para los motorizados.
+
+---
+
+© 2026 Plataforma Don Filete. Todos los derechos reservados. Arquitectura moderna orientada a la eficiencia en ventas.

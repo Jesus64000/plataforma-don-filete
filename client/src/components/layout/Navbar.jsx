@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useCart } from '../../context/CartContext';
+import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaShoppingCart, FaBars, FaTimes, FaUserCircle, FaSearch } from 'react-icons/fa';
 
 export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch }) => {
     const { totalItems, setIsCartOpen } = useCart();
+    const { currency, setCurrency, bcvRate, loading } = useCurrency(); // Extraer variables del context
     const [isMenuOpen, setIsMenuOpen] = useState(false); // Estado para menú móvil
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -61,6 +63,25 @@ export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch 
                 {/* 3. BOTONES DERECHA (Carrito + Menu + User) */}
                 <div className="flex order-2 md:order-3 space-x-2 md:space-x-4 items-center flex-shrink-0">
                     
+                    {/* Toggle Moneda Avanzado (Global) */}
+                    <div className="hidden md:flex items-center gap-3 bg-brand-brown-dark p-2 rounded-full border border-brand-brown-light/30 shadow-inner">
+                        <span className="text-xs text-brand-gray font-bold pl-2">Tasa: Bs. {bcvRate ? Number(bcvRate).toFixed(2) : '...'}</span>
+                        <div className="flex bg-black/50 rounded-full p-1 cursor-pointer">
+                            <button 
+                                onClick={() => setCurrency('USD')} 
+                                className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${currency === 'USD' ? 'bg-brand-orange text-white' : 'text-brand-gray hover:text-white'}`}
+                            >
+                                $ USD
+                            </button>
+                            <button 
+                                onClick={() => setCurrency('VES')} 
+                                className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${currency === 'VES' ? 'bg-brand-orange text-white' : 'text-brand-gray hover:text-white'}`}
+                            >
+                                Bs VES
+                            </button>
+                        </div>
+                    </div>
+
                     {/* Carrito */}
                     <button onClick={() => handleNav('cart')} className="relative p-2 text-brand-orange hover:text-white transition-all transform hover:scale-110 group">
                         <FaShoppingCart size={22} className="drop-shadow-lg" />

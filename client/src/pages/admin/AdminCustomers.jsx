@@ -184,7 +184,12 @@ export const AdminCustomers = () => {
                                     </div>
                                     
                                     <div className="bg-brand-brown-dark/30 p-4 rounded-xl border border-brand-brown-light/10 text-center">
-                                        <h3 className="text-brand-orange font-bold uppercase text-xs tracking-widest mb-2">Total Gastado</h3>
+                                        <h3 
+                                            className="text-brand-orange font-bold uppercase text-xs tracking-widest mb-2 flex items-center justify-center gap-2 cursor-help group" 
+                                            title="El histórico de gastos se calcula netamente en USD ($) para evitar discrepancias por fluctuaciones de la moneda."
+                                        >
+                                            Total Gastado <span className="bg-brand-brown-light/20 text-brand-gray group-hover:bg-brand-orange group-hover:text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] transition-colors">?</span>
+                                        </h3>
                                         <p className="text-3xl font-bold text-white">
                                             ${selectedUser.orders?.reduce((acc, order) => acc + Number(order.total_amount), 0).toFixed(2)}
                                         </p>

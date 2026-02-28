@@ -3,9 +3,11 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
+const cron = require('node-cron'); // Añadido para tareas programadas
 require('dotenv').config();
 const db = require('./config/db'); // Importamos la conexión
 const authRoutes = require('./routes/authRoutes');
+const { performBcvSyncInternal } = require('./controllers/configController'); // Sincronizador BCV
 
 const app = express();
 
@@ -41,8 +43,25 @@ app.get('/api/test-db', async (req, res) => {
     }
 });
 
+// ==========================================
+// TAREAS PROGRAMADAS (CRON JOBS) 🇻🇪
+// ==========================================
+// Ejecutar Sincronización a las 7:00 AM y 6:00 PM todos los días
+cron.schedule('0 7,18 * * *', () => {
+    console.log('[CRON] Iniciando sincronización programada de tasa BCV...');
+    performBcvSyncInternal();
+}, {
+    timezone: "America/Caracas"
+});
+
 // Arrancar Servidor
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
     console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+    
+    // Ejecutar sincro inicial 5 segundos después de que el servidor arranca
+    setTimeout(() => {
+        console.log('[SISTEMA] Arrancando sincronización BCV de inicio...');
+        performBcvSyncInternal();
+    }, 5000);
 });

@@ -1,9 +1,86 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog, FaUserTie, FaBars, FaTimes } from 'react-icons/fa';
 import { api } from '../../services/api';
+import { useCurrency } from '../../context/CurrencyContext';
 import logo from '../../assets/LOGO_DON_FILETE.png';
 
+const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, setIsMobileMenuOpen }) => (
+    <>
+        <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
+            <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
+            <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">
+                {user?.role === 'EMPLOYEE' ? 'Empleado' : 'Panel Admin'}
+            </span>
+        </div>
+
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto custom-scrollbar">
+            <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Gestión</p>
+            
+            <NavItem 
+                active={activeTab === 'dashboard'} 
+                onClick={() => { onNavigate('dashboard'); setIsMobileMenuOpen(false); }} 
+                icon={<FaChartLine />} 
+                label="Dashboard" 
+            />
+            <NavItem 
+                active={activeTab === 'products'} 
+                onClick={() => { onNavigate('products'); setIsMobileMenuOpen(false); }} 
+                icon={<FaBoxOpen />} 
+                label="Productos" 
+            />
+            <NavItem 
+                active={activeTab === 'orders'} 
+                onClick={() => { onNavigate('orders'); setIsMobileMenuOpen(false); }} 
+                icon={<FaClipboardList />} 
+                label="Pedidos" 
+                badge={pendingCount > 0 ? pendingCount : null}
+            />
+            
+            {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
+                <>
+                    <NavItem 
+                        active={activeTab === 'categories'} 
+                        onClick={() => { onNavigate('categories'); setIsMobileMenuOpen(false); }} 
+                        icon={<FaTag />} 
+                        label="Categorías" 
+                    />
+                     <NavItem 
+                        active={activeTab === 'customers'} 
+                        onClick={() => { onNavigate('customers'); setIsMobileMenuOpen(false); }} 
+                        icon={<FaUsers />} 
+                        label="Clientes" 
+                    />
+                    <NavItem 
+                        active={activeTab === 'employees'} 
+                        onClick={() => { onNavigate('employees'); setIsMobileMenuOpen(false); }} 
+                        icon={<FaUserTie />} 
+                        label="Empleados" 
+                    />
+
+                    <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Sistema</p>
+                    <NavItem 
+                        active={activeTab === 'settings'} 
+                        onClick={() => { onNavigate('settings'); setIsMobileMenuOpen(false); }} 
+                        icon={<FaCog />} 
+                        label="Configuración" 
+                    />
+                </>
+            )}
+        </nav>
+
+        <div className="p-4 border-t border-brand-brown-light/20 bg-black/20">
+            <button 
+                onClick={onLogout}
+                className="flex items-center gap-3 text-brand-gray hover:text-red-400 transition-colors w-full px-4 py-3 rounded-xl hover:bg-red-500/10 font-medium"
+            >
+                <FaSignOutAlt /> Cerrar Sesión
+            </button>
+        </div>
+    </>
+);
+
 export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToClientView, user }) => {
+    const { currency, setCurrency, bcvRate } = useCurrency();
     const [pendingCount, setPendingCount] = useState(0);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -24,85 +101,10 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
         return () => clearInterval(interval);
     }, []);
 
-    const SidebarContent = () => (
-        <>
-            <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
-                <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
-                <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">
-                    {user?.role === 'EMPLOYEE' ? 'Empleado' : 'Panel Admin'}
-                </span>
-            </div>
-
-            <nav className="flex-1 p-4 space-y-2 overflow-y-auto custom-scrollbar">
-                <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Gestión</p>
-                
-                <NavItem 
-                    active={activeTab === 'dashboard'} 
-                    onClick={() => { onNavigate('dashboard'); setIsMobileMenuOpen(false); }} 
-                    icon={<FaChartLine />} 
-                    label="Dashboard" 
-                />
-                <NavItem 
-                    active={activeTab === 'products'} 
-                    onClick={() => { onNavigate('products'); setIsMobileMenuOpen(false); }} 
-                    icon={<FaBoxOpen />} 
-                    label="Productos" 
-                />
-                <NavItem 
-                    active={activeTab === 'orders'} 
-                    onClick={() => { onNavigate('orders'); setIsMobileMenuOpen(false); }} 
-                    icon={<FaClipboardList />} 
-                    label="Pedidos" 
-                    badge={pendingCount > 0 ? pendingCount : null}
-                />
-                
-                {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
-                    <>
-                        <NavItem 
-                            active={activeTab === 'categories'} 
-                            onClick={() => { onNavigate('categories'); setIsMobileMenuOpen(false); }} 
-                            icon={<FaTag />} 
-                            label="Categorías" 
-                        />
-                         <NavItem 
-                            active={activeTab === 'customers'} 
-                            onClick={() => { onNavigate('customers'); setIsMobileMenuOpen(false); }} 
-                            icon={<FaUsers />} 
-                            label="Clientes" 
-                        />
-                        <NavItem 
-                            active={activeTab === 'employees'} 
-                            onClick={() => { onNavigate('employees'); setIsMobileMenuOpen(false); }} 
-                            icon={<FaUserTie />} 
-                            label="Empleados" 
-                        />
-
-                        <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Sistema</p>
-                        <NavItem 
-                            active={activeTab === 'settings'} 
-                            onClick={() => { onNavigate('settings'); setIsMobileMenuOpen(false); }} 
-                            icon={<FaCog />} 
-                            label="Configuración" 
-                        />
-                    </>
-                )}
-            </nav>
-
-            <div className="p-4 border-t border-brand-brown-light/20 bg-black/20">
-                <button 
-                    onClick={onLogout}
-                    className="flex items-center gap-3 text-brand-gray hover:text-red-400 transition-colors w-full px-4 py-3 rounded-xl hover:bg-red-500/10 font-medium"
-                >
-                    <FaSignOutAlt /> Cerrar Sesión
-                </button>
-            </div>
-        </>
-    );
-
     return (
         <div className="min-h-screen bg-brand-brown-dark text-brand-white flex font-sans">
             <aside className="w-64 bg-brand-brown border-r border-brand-brown-light/20 flex-shrink-0 hidden md:flex flex-col shadow-2xl z-30 sticky top-0 h-screen">
-                <SidebarContent />
+                <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} />
             </aside>
 
             <div className={`fixed inset-0 z-50 md:hidden transition-all duration-300 ${isMobileMenuOpen ? 'visible opacity-100' : 'invisible opacity-0 pointer-events-none'}`}>
@@ -114,7 +116,7 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                       >
                         <FaTimes size={24} />
                       </button>
-                      <SidebarContent />
+                      <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} />
                  </div>
             </div>
 
@@ -130,6 +132,25 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                     </div>
                     
                     <div className="flex items-center gap-4 px-4">
+                        {/* Toggle Moneda Avanzado (Global Admin) */}
+                        <div className="hidden md:flex items-center gap-2 bg-brand-brown-dark rounded-full border border-brand-brown-light/30 shadow-inner px-2">
+                            <span className="text-xs text-brand-gray font-bold hidden lg:inline">Bs. {bcvRate ? Number(bcvRate).toFixed(2) : '...'}</span>
+                            <div className="flex bg-black/50 rounded-full cursor-pointer p-1 scale-90">
+                                <button 
+                                    onClick={() => setCurrency('USD')} 
+                                    className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${currency === 'USD' ? 'bg-brand-orange text-white' : 'text-brand-gray hover:text-white'}`}
+                                >
+                                    $ USD
+                                </button>
+                                <button 
+                                    onClick={() => setCurrency('VES')} 
+                                    className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${currency === 'VES' ? 'bg-brand-orange text-white' : 'text-brand-gray hover:text-white'}`}
+                                >
+                                    Bs VES
+                                </button>
+                            </div>
+                        </div>
+
                         <button 
                             onClick={onGoToClientView}
                             className="flex items-center gap-2 bg-brand-brown-light/30 hover:bg-brand-orange border border-brand-brown-light/50 text-white px-4 py-2 rounded-full transition-all text-sm font-bold group shadow-md"

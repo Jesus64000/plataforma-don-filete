@@ -757,11 +757,15 @@ const MainContent = () => {
     );
 };
 
+import { CurrencyProvider } from './context/CurrencyContext'; // Añadido para la moneda
+
 export default function App() {
     return (
-        <CartProvider>
-            <MainContent />
-        </CartProvider>
+        <CurrencyProvider>
+            <CartProvider>
+                <MainContent />
+            </CartProvider>
+        </CurrencyProvider>
     );
 }
 

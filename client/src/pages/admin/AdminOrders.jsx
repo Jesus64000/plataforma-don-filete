@@ -3,8 +3,10 @@ import { api } from '../../services/api';
 import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint, FaUser, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import { usePagination } from '../../hooks/usePagination';
+import { useCurrency } from '../../context/CurrencyContext';
 
 export const AdminOrders = () => {
+    const { formatPrice } = useCurrency();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedOrder, setSelectedOrder] = useState(null);
@@ -72,7 +74,7 @@ export const AdminOrders = () => {
     useEffect(() => { jump(1); }, [filters]);
     
     // --- FUNCIÓN DE IMPRESIÓN (TICKET TÉRMICO 80mm) ---
-    const printOrderTicket = (order, items) => {
+    const printOrderTicket = async (order, items) => {
         const doc = new jsPDF({
             orientation: 'portrait',
             unit: 'mm',
@@ -85,6 +87,46 @@ export const AdminOrders = () => {
         
         // Encabezado
         let y = 10;
+        
+        try {
+            // Intentar cargar el logo desde la base de datos a través de la API pública
+            const configRes = await api.get('/config/public');
+            let logoUrl = configRes.data?.logo_url;
+            
+            if (logoUrl) {
+                // Asegurar que si el logo es relativo, usar la base del backend
+                if (logoUrl.startsWith('/')) {
+                    logoUrl = `http://localhost:3001${logoUrl}`;
+                }
+                
+                // Cargar imagen de manera asíncrona
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.src = logoUrl;
+                
+                await new Promise((resolve) => {
+                    img.onload = () => {
+                        // Calcular proporciones para el ticket de 80mm
+                        const maxWidth = 40; 
+                        const ratio = img.width / img.height;
+                        const width = maxWidth;
+                        const height = maxWidth / ratio;
+                        
+                        // Centrar imagen: (80 total ancho - width) / 2
+                        doc.addImage(img, 'PNG', (80 - width) / 2, y, width, height);
+                        y += height + 5;
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        console.warn("No se pudo cargar el logo para el ticket");
+                        resolve(); // Continuar sin logo
+                    };
+                });
+            }
+        } catch (error) {
+            console.error("Error obteniendo config para el logo:", error);
+        }
+
         doc.text('DON FILETE', 40, y, { align: 'center' });
         y += 5;
         doc.setFontSize(8);
@@ -121,7 +163,17 @@ export const AdminOrders = () => {
         
         items.forEach(item => {
             const name = item.name.substring(0, 15); // Truncar nombre
-            const line = `${item.quantity} x  ${name.padEnd(15)} $${(item.price * item.quantity).toFixed(2)}`;
+            const price = Number(item.price || item.unit_price_snapshot || 0);
+            const qty = Number(item.quantity); // Remover decimales innecesarios
+            const unitLabel = item.unit_type === 'KG' ? 'kg' : 'und';
+            
+            // Construir línea de ticket:  1.5kg x Pollo Entero
+            // Si el pedido tiene exchange_rate (nuevo sistema), imprimimos en USD y Bs
+            // Pero en los items individuales mantendremos USD para mantener el ticket limpio, o usamos el global.
+            // Es mejor mantener el ticket en la moneda global que esté activa en la app, o fijarlo en USD. 
+            // Para simplificar, usamos formatPrice puro desde el contexto.
+            
+            const line = `${qty}${unitLabel} x ${name.padEnd(13)} ${formatPrice(price * qty)}`;
             doc.text(line, 5, y);
             y += 4;
         });
@@ -132,7 +184,12 @@ export const AdminOrders = () => {
         // Totales
         doc.setFontSize(10);
         doc.setFont('courier', 'bold');
-        doc.text(`TOTAL A PAGAR: $${Number(order.total_amount).toFixed(2)}`, 40, y, { align: 'center' });
+        
+        const totalAmountStr = (!order.exchange_rate || Number(order.exchange_rate) === 1)
+            ? `$${Number(order.total_amount).toFixed(2)}`
+            : formatPrice(order.total_amount);
+
+        doc.text(`TOTAL A PAGAR: ${totalAmountStr}`, 40, y, { align: 'center' });
         
         y += 10;
 
@@ -232,7 +289,12 @@ export const AdminOrders = () => {
                                                 {order.delivery_method}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 font-bold text-green-400">${Number(order.total_amount).toFixed(2)}</td>
+                                        <td className="px-6 py-4 font-bold text-green-400">
+                                            {(!order.exchange_rate || Number(order.exchange_rate) === 1)
+                                                ? <span title="Pedido histórico (Fijo en USD)">${Number(order.total_amount).toFixed(2)}</span>
+                                                : formatPrice(order.total_amount)
+                                            }
+                                        </td>
                                         <td className="px-6 py-4">
                                             <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${
                                                 order.status === 'PENDING' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/10' :
@@ -407,10 +469,12 @@ export const AdminOrders = () => {
                             orderItems.map((item, idx) => (
                                 <div key={idx} className="flex justify-between items-center text-sm">
                                     <div className="flex items-center gap-3">
-                                        <span className="bg-brand-brown-dark w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold text-brand-gray">{item.quantity}</span>
+                                        <span className="bg-brand-brown-dark min-w-[36px] px-2 h-6 flex items-center justify-center rounded-full text-xs font-bold text-brand-orange whitespace-nowrap">
+                                            {Number(item.quantity)}{item.unit_type === 'KG' ? 'kg' : 'und'}
+                                        </span>
                                         <span className="text-gray-300">{item.name}</span>
                                     </div>
-                                    <span className="font-bold text-white">${Number(item.price).toFixed(2)}</span> 
+                                    <span className="font-bold text-white">{formatPrice(item.price || item.unit_price_snapshot)}</span> 
                                 </div>
                             ))}
                         </div>
@@ -418,7 +482,17 @@ export const AdminOrders = () => {
                         <div className="border-t border-brand-brown-light/20 pt-4">
                             <div className="flex justify-between items-center mb-6">
                                 <span className="text-brand-gray">Total</span>
-                                <span className="text-2xl font-display font-bold text-brand-orange">${Number(selectedOrder.total_amount).toFixed(2)}</span>
+                                <div className="text-right">
+                                    <span className="text-2xl font-display font-bold text-brand-orange">
+                                        {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1)
+                                            ? `$${Number(selectedOrder.total_amount).toFixed(2)}`
+                                            : formatPrice(selectedOrder.total_amount)
+                                        }
+                                    </span>
+                                    {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1) && (
+                                        <p className="text-[10px] text-brand-gray mt-1">Pedido histórico (Fijo en USD)</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 mb-4">

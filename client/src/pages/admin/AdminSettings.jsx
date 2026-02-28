@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock } from 'react-icons/fa';
+import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock, FaMoneyBillWave, FaSync } from 'react-icons/fa';
 import { SketchPicker } from 'react-color';
 
 // Reusable Style Control Component
@@ -187,12 +187,14 @@ export const AdminSettings = () => {
         social_tiktok: '',
         store_address: '',
         store_phone: '',
-        store_email: '',
-
         promo_title: '',
         promo_subtitle: '',
         promo_image_url: '',
-        promo_category_id: ''
+        promo_category_id: '',
+
+        // BCV Rate
+        bcv_rate: '',
+        bcv_last_update: ''
     });
     
     // Estados para archivos
@@ -227,6 +229,8 @@ export const AdminSettings = () => {
                 promo_title_color: data.promo_title_color || '#FFFFFF',
                 promo_subtitle_size: data.promo_subtitle_size || 'lg',
                 promo_subtitle_color: data.promo_subtitle_color || '#e5e7eb',
+                bcv_rate: data.bcv_rate || '',
+                bcv_last_update: data.bcv_last_update || ''
             }); 
             setHeroPreview(data.hero_image_url);
             setPromoPreview(data.promo_image_url);
@@ -303,6 +307,41 @@ export const AdminSettings = () => {
         }
     };
 
+    const handleSyncBcv = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/config/bcv/sync');
+            setConfig(prev => ({
+                ...prev,
+                bcv_rate: res.data.bcv_rate,
+                bcv_last_update: new Date().toISOString()
+            }));
+            alert(res.data.message);
+        } catch (error) {
+            alert(error.response?.data?.error || "Error sincronizando tasa BCV");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleUpdateBcvManual = async () => {
+        if (!config.bcv_rate) return alert("Ingrese una tasa válida");
+        setLoading(true);
+        try {
+            const res = await api.put('/config/bcv', { bcv_rate: config.bcv_rate });
+            setConfig(prev => ({
+                ...prev,
+                bcv_rate: res.data.bcv_rate,
+                bcv_last_update: new Date().toISOString()
+            }));
+            alert(res.data.message);
+        } catch (error) {
+            alert(error.response?.data?.error || "Error actualizando tasa BCV");
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <div className="p-4 md:p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen">
             <div className='flex flex-col md:flex-row justify-between items-center mb-8 gap-4'>
@@ -321,6 +360,7 @@ export const AdminSettings = () => {
                     {id: 'identity', label: 'Marca y Contacto', icon: FaStore},
                     {id: 'hero', label: 'Portada (Hero)', icon: FaImage},
                     {id: 'promo', label: 'Promociones', icon: FaPalette},
+                    {id: 'bcv', label: 'Moneda (BCV)', icon: FaMoneyBillWave},
                     {id: 'security', label: 'Seguridad', icon: FaLock},
                 ].map(tab => (
                     <button
@@ -534,6 +574,68 @@ export const AdminSettings = () => {
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* --- TAB: BCV --- */}
+                {activeTab === 'bcv' && (
+                    <div className="animate-fade-in max-w-2xl mx-auto">
+                        <div className="text-center mb-8">
+                            <div className="w-16 h-16 bg-brand-orange/20 rounded-full flex items-center justify-center mx-auto mb-4 text-brand-orange">
+                                <FaMoneyBillWave className="text-3xl" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white mb-2">Tasa de Cambio BCV</h2>
+                            <p className="text-brand-gray text-sm">Gestiona la tasa oficial para mostrar precios en Bolívares.</p>
+                        </div>
+                        
+                        <div className="bg-brand-brown-dark/30 p-8 rounded-2xl border border-brand-brown-light/10 shadow-xl space-y-6">
+                           
+                           <div className="bg-brand-brown p-6 rounded-xl border border-brand-brown-light/20 flex flex-col md:flex-row items-center justify-between gap-4">
+                                <div>
+                                    <p className="text-sm font-bold text-brand-gray">Tasa Actual Registrada:</p>
+                                    <p className="text-3xl font-display font-bold text-white">
+                                        Bs. {config.bcv_rate ? parseFloat(config.bcv_rate).toFixed(2) : '0.00'}
+                                    </p>
+                                    <p className="text-xs text-brand-gray mt-1">
+                                        Última act: {config.bcv_last_update ? new Date(config.bcv_last_update).toLocaleString('es-VE') : 'Desconocida'}
+                                    </p>
+                                </div>
+                                
+                                <button 
+                                    type="button"
+                                    onClick={handleSyncBcv}
+                                    disabled={loading}
+                                    className="bg-brand-orange text-white px-6 py-3 rounded-xl font-bold hover:bg-orange-600 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50"
+                                >
+                                    <FaSync className={loading ? 'animate-spin' : ''} />
+                                    Sincronizar API
+                                </button>
+                           </div>
+
+                           <div className="border-t border-brand-brown-light/10 pt-6">
+                                <h3 className="text-sm font-bold text-white mb-4">Actualización Manual (Plan B)</h3>
+                                <div className="flex gap-4">
+                                    <div className="flex-1">
+                                        <input 
+                                            type="number"
+                                            step="0.01"
+                                            value={config.bcv_rate || ''}
+                                            onChange={e => setConfig({...config, bcv_rate: e.target.value})}
+                                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white focus:border-brand-orange outline-none"
+                                            placeholder="Ej: 36.25"
+                                        />
+                                    </div>
+                                    <button 
+                                        type="button"
+                                        onClick={handleUpdateBcvManual}
+                                        disabled={loading}
+                                        className="bg-brand-brown-light/20 text-white px-6 py-3 rounded-lg hover:bg-brand-brown-light/40 transition-colors font-bold"
+                                    >
+                                        Guardar Manual
+                                    </button>
+                                </div>
+                           </div>
                         </div>
                     </div>
                 )}

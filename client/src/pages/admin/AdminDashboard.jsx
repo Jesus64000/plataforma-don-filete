@@ -4,11 +4,13 @@ import {
     FaChartLine, FaClipboardList, FaExclamationTriangle, 
     FaCheckCircle, FaHistory, FaMotorcycle, FaStore,
     FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint,
-    FaUser, FaPhone, FaEnvelope
+    FaUser, FaPhone, FaEnvelope, FaInfoCircle
 } from 'react-icons/fa';
 import jsPDF from 'jspdf';
+import { useCurrency } from '../../context/CurrencyContext';
 
 export const AdminDashboard = ({ user, onNavigate }) => {
+    const { formatPrice } = useCurrency();
     const [stats, setStats] = useState({
         totalSales: 0,
         pendingOrders: 0,
@@ -116,7 +118,11 @@ export const AdminDashboard = ({ user, onNavigate }) => {
         y += 4;
         items.forEach(item => {
             const name = item.name.substring(0, 15);
-            const line = `${item.quantity} x  ${name.padEnd(15)} $${(item.price * item.quantity).toFixed(2)}`;
+            const price = Number(item.price || item.unit_price_snapshot || 0);
+            const qty = Number(item.quantity);
+            const unitLabel = item.unit_type === 'KG' ? 'kg' : 'und';
+            
+            const line = `${qty}${unitLabel} x ${name.padEnd(13)} ${formatPrice(price * qty)}`;
             doc.text(line, 5, y);
             y += 4;
         });
@@ -289,15 +295,27 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             orderItems.map((item, idx) => (
                                 <div key={idx} className="flex justify-between items-center text-sm border-b border-brand-brown-light/5 last:border-0 pb-2 last:pb-0">
                                     <div className="flex items-center gap-3">
-                                        <span className="bg-brand-orange/20 w-6 h-6 flex items-center justify-center rounded text-xs font-bold text-brand-orange">{item.quantity}</span>
+                                        <span className="bg-brand-orange/20 min-w-[36px] px-2 h-6 flex items-center justify-center rounded text-xs font-bold text-brand-orange whitespace-nowrap">
+                                            {Number(item.quantity)}{item.unit_type === 'KG' ? 'kg' : 'und'}
+                                        </span>
                                         <span className="text-gray-300">{item.name}</span>
                                     </div>
-                                    <span className="font-bold text-white">${Number(item.price).toFixed(2)}</span> 
+                                    <span className="font-bold text-white">{formatPrice(item.price || item.unit_price_snapshot)}</span> 
                                 </div>
                             ))}
                             <div className="flex justify-between items-center pt-4 border-t border-brand-brown-light/20 mt-2">
                                 <span className="text-brand-gray font-bold">Total General</span>
-                                <span className="text-2xl font-display font-bold text-brand-orange">${Number(selectedOrder.total_amount).toFixed(2)}</span>
+                                <div className="text-right">
+                                    <span className="text-2xl font-display font-bold text-brand-orange">
+                                        {/* Fallback to USD for historical orders lacking exchange_rate or fallback 1.0 */}
+                                        {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1) 
+                                            ? `$${Number(selectedOrder.total_amount).toFixed(2)}` 
+                                            : formatPrice(selectedOrder.total_amount)}
+                                    </span>
+                                    {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1) && (
+                                        <p className="text-[10px] text-brand-gray mt-1">Pedido histórico (Fijo en USD)</p>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
@@ -339,9 +357,12 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             </select>
                         </div>
 
-                        <p className="text-4xl font-display font-bold text-white relative z-10 mt-4">
-                            {loading ? '...' : `$${Number(stats.totalSales).toFixed(2)}`}
-                        </p>
+                        <div className="flex items-center gap-3 relative z-10 mt-4 group cursor-help" title="Los ingresos se calculan netamente en USD ($) para evitar discrepancias por fluctuaciones históricas de la moneda.">
+                            <p className="text-4xl font-display font-bold text-white">
+                                {loading ? '...' : `$${Number(stats.totalSales).toFixed(2)}`}
+                            </p>
+                            <FaInfoCircle className="text-brand-gray/50 hover:text-brand-orange transition-colors text-xl" />
+                        </div>
                     </div>
                 )}
 
@@ -467,7 +488,11 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                 {stats.recentOrders?.map(order => (
                                     <tr key={order.id} className="hover:bg-brand-brown-light/5 transition-colors cursor-pointer" onClick={() => handleViewDetails(order)}>
                                         <td className="px-6 py-3 font-mono text-xs">{order.order_code}</td>
-                                        <td className="px-6 py-3 text-white font-bold">${Number(order.total_amount).toFixed(2)}</td>
+                                        <td className="px-6 py-3 text-white font-bold">
+                                            {(!order.exchange_rate || Number(order.exchange_rate) === 1) 
+                                                ? <span title="Pedido histórico (Fijo en USD)">${Number(order.total_amount).toFixed(2)}</span> 
+                                                : formatPrice(order.total_amount)}
+                                        </td>
                                         <td className="px-6 py-3">
                                         <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${
                 order.status === 'PENDING' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/10' :

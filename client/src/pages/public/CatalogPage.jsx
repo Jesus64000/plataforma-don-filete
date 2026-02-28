@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { useLocation } from 'react-router-dom';
 import { ProductCard } from '../../components/client/ProductCard';
-import { FaSortAmountDown, FaTimes, FaFilter, FaChevronLeft, FaChevronRight, FaCartPlus, FaInfoCircle } from 'react-icons/fa'; // AÑADIDO FaInfoCircle y FaCartPlus
+import { FaSortAmountDown, FaTimes, FaFilter, FaChevronLeft, FaChevronRight, FaCartPlus, FaInfoCircle, FaExchangeAlt } from 'react-icons/fa'; // AÑADIDO FaExchangeAlt
 import { useCart } from '../../context/CartContext';
+import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { usePagination } from '../../hooks/usePagination'; 
 
 export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onProductClick }) => { // RECIBIMOS onProductClick
     const { addToCart } = useCart();
+    const { currency, setCurrency, formatPrice, bcvRate } = useCurrency(); // Añadido para resolver los lints de variables no definidas
     // Estados
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -117,6 +119,7 @@ export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onPro
 
                     {/* Filtros */}
                     <div className="flex gap-3 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 justify-end">
+
                         <div className="relative">
                             <select 
                                 value={selectedCategory}
@@ -225,10 +228,10 @@ export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onPro
                             <h2 className="text-3xl font-display font-bold mb-2 text-white">{quickViewProduct.name}</h2>
                             <div className="flex items-center gap-3 mb-4">
                                 <span className={`text-3xl font-bold ${quickViewProduct.compare_price > quickViewProduct.price ? 'text-green-400' : 'text-brand-orange'}`}>
-                                    ${Number(quickViewProduct.price).toFixed(2)}
+                                    {formatPrice(quickViewProduct.price)}
                                 </span>
                                 {quickViewProduct.compare_price && (
-                                    <span className="text-gray-500 line-through text-lg">${quickViewProduct.compare_price}</span>
+                                    <span className="text-gray-500 line-through text-lg">{formatPrice(quickViewProduct.compare_price)}</span>
                                 )}
                             </div>
                             

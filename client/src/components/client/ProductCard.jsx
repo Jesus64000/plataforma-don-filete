@@ -1,9 +1,11 @@
 import React from 'react';
 import { useCart } from '../../context/CartContext';
+import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaCartPlus, FaBan, FaEye, FaStopwatch } from 'react-icons/fa';
 
 export const ProductCard = ({ product, onQuickView, onProductClick }) => { // onProductClick añadido
     const { addToCart } = useCart();
+    const { formatPrice } = useCurrency(); // Añadido
     
     // Lógica Simple: Solo miramos si está marcado como AGOTADO
     const isOutOfStock = product.stock_status === 'OUT_OF_STOCK';
@@ -64,11 +66,11 @@ export const ProductCard = ({ product, onQuickView, onProductClick }) => { // on
                 <div className="mt-auto pt-3 border-t border-brand-brown-light/10 flex justify-between items-center" onClick={(e) => e.stopPropagation()}>{/* Evitar click al añadir al carrito */}
                     <div>
                         {/* Precio Anterior Tachado */}
-                        {isOnSale && <span className="text-xs text-gray-500 line-through block">${product.compare_price}</span>}
+                        {isOnSale && <span className="text-xs text-gray-500 line-through block">{formatPrice(product.compare_price)}</span>}
                         
                         <div className="flex items-baseline gap-1">
                             <span className={`text-xl font-display font-bold ${isOnSale ? 'text-green-400' : 'text-brand-orange'}`}>
-                                ${Number(product.price).toFixed(2)}
+                                {formatPrice(product.price)}
                             </span>
                         </div>
                     </div>

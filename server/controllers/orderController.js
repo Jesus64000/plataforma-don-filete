@@ -2,9 +2,12 @@ const pool = require('../config/db');
 
 // 1. CREAR ORDEN (Se llamará desde el Checkout)
 exports.createOrder = async (req, res) => {
-    // Recibimos todo el paquete de datos del Checkout
+    // Obtenemos el user_id de forma segura desde el token validado
+    const user_id = req.user.id;
+    
+    // Recibimos el resto del paquete de datos del Checkout
     const { 
-        user_id, order_code, total_amount, delivery_method, 
+        order_code, total_amount, delivery_method, 
         receiver_name, receiver_ci, receiver_phone, delivery_address, 
         items 
     } = req.body;
@@ -14,12 +17,19 @@ exports.createOrder = async (req, res) => {
     try {
         await connection.beginTransaction();
 
-        // A. Insertar en tabla 'orders'
+        // 1. Buscamos la tasa del día EXACTA en este segundo
+        const [config] = await connection.query('SELECT bcv_rate FROM store_config WHERE id = 1');
+        const exchangeRate = config[0].bcv_rate || 1;
+        
+        // 2. Calculamos el total en Bolívares
+        const totalVes = Number(total_amount) * Number(exchangeRate);
+
+        // A. Insertar en tabla 'orders' incluyendo la Fotografía Financiera
         const [orderResult] = await connection.query(
             `INSERT INTO orders 
-            (user_id, order_code, status, total_amount, delivery_method, receiver_name, receiver_ci, receiver_phone, delivery_address) 
-            VALUES (?, ?, 'PENDING', ?, ?, ?, ?, ?, ?)`,
-            [user_id, order_code, total_amount, delivery_method, receiver_name, receiver_ci, receiver_phone, delivery_address]
+            (user_id, order_code, status, total_amount, exchange_rate, total_ves, delivery_method, receiver_name, receiver_ci, receiver_phone, delivery_address) 
+            VALUES (?, ?, 'PENDING', ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [user_id, order_code, total_amount, exchangeRate, totalVes, delivery_method, receiver_name, receiver_ci, receiver_phone, delivery_address]
         );
         
         const orderId = orderResult.insertId;
@@ -99,7 +109,7 @@ exports.getOrderDetails = async (req, res) => {
     const { id } = req.params;
     try {
         const [rows] = await pool.query(`
-            SELECT oi.*, p.name, p.image_url 
+            SELECT oi.*, oi.unit_price_snapshot AS price, p.name, p.image_url, p.unit_type 
             FROM order_items oi
             JOIN products p ON oi.product_id = p.id
             WHERE oi.order_id = ?

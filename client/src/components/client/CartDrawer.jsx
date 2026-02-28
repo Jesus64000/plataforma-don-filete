@@ -1,9 +1,11 @@
 import React from 'react';
 import { useCart } from '../../context/CartContext';
+import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaTimes, FaTrash } from 'react-icons/fa';
 
 export const CartDrawer = ({ onCheckout }) => {
     const { cartItems, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, cartTotal } = useCart();
+    const { formatPrice } = useCurrency(); // Añadido
 
     if (!isCartOpen) return null;
 
@@ -41,7 +43,7 @@ export const CartDrawer = ({ onCheckout }) => {
                                 {/* Info */}
                                 <div className='flex-1'>
                                     <h3 className='text-white font-bold text-sm'>{item.name}</h3>
-                                    <p className='text-brand-orange font-display'>${item.price}</p>
+                                    <p className='text-brand-orange font-display'>{formatPrice(item.price)}</p>
                                     
                                     {/* Controles (+ -) */}
                                     <div className='flex items-center gap-3 mt-2'>
@@ -64,7 +66,7 @@ export const CartDrawer = ({ onCheckout }) => {
                 <div className='p-6 bg-brand-brown border-t border-brand-brown-light/20'>
                     <div className='flex justify-between items-center mb-4'>
                         <span className='text-gray-400'>Total Estimado</span>
-                        <span className='text-2xl font-display text-brand-orange font-bold'>${cartTotal.toFixed(2)}</span>
+                        <span className='text-2xl font-display text-brand-orange font-bold'>{formatPrice(cartTotal)}</span>
                     </div>
 
                     <button 
