@@ -240,6 +240,22 @@ export const AdminSettings = () => {
         api.get('/categories').then(res => setCategories(res.data));
     }, []);
 
+    const handleReset = async () => {
+        if (!window.confirm("¿Estás seguro de restablecer TODO a los valores por defecto? Se perderán las fotos, colores y textos actuales.")) return;
+        
+        setLoading(true);
+        try {
+            await api.post('/config/reset');
+            alert("¡Configuración regresada a sus valores de fábrica! ♻️");
+            window.location.reload();
+        } catch (error) {
+            console.error(error);
+            alert("Error al restablecer: " + (error.response?.data?.error || error.message));
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -346,13 +362,22 @@ export const AdminSettings = () => {
         <div className="p-4 md:p-8 font-sans text-brand-white bg-brand-brown-dark min-h-screen">
             <div className='flex flex-col md:flex-row justify-between items-center mb-8 gap-4'>
                 <h1 className="text-3xl font-display font-bold text-white tracking-tight">Personalización y Contenido</h1>
-                <button 
-                    onClick={handleSubmit}
-                    disabled={loading} 
-                    className="bg-brand-orange hover:bg-orange-600 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105"
-                >
-                    {loading ? 'Guardando...' : <><FaSave /> GUARDAR CAMBIOS</>}
-                </button>
+                <div className="flex gap-4">
+                    <button 
+                        onClick={handleReset}
+                        disabled={loading} 
+                        className="bg-brand-brown-dark hover:bg-brand-brown-light border border-brand-brown-light/30 text-white px-6 py-3 rounded-full font-bold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
+                    >
+                        {loading ? '...' : <><FaSync /> RESTABLECER DEFAULT</>}
+                    </button>
+                    <button 
+                        onClick={handleSubmit}
+                        disabled={loading} 
+                        className="bg-brand-orange hover:bg-orange-600 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105"
+                    >
+                        {loading ? 'Guardando...' : <><FaSave /> GUARDAR CAMBIOS</>}
+                    </button>
+                </div>
             </div>
 
             <div className='flex gap-4 mb-6 border-b border-brand-brown-light/20 overflow-x-auto pb-1'>
@@ -398,7 +423,7 @@ export const AdminSettings = () => {
                                             <span>Click para subir Logo (PNG)</span>
                                         </div>
                                     )}
-                                    <input type="file" onChange={(e) => handleFileChange(e, setLogoFile, setLogoPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <input type="file" onChange={(e) => handleFileChange(e, setLogoFile, setLogoPreview)} className="absolute inset-0 opacity-0 z-10 cursor-pointer" accept="image/*" />
                                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                         <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Imagen</span>
                                     </div>
@@ -453,7 +478,7 @@ export const AdminSettings = () => {
                                             <span className="text-brand-gray">Sin imagen de fondo</span>
                                         </div>
                                     )}
-                                    <input type="file" onChange={(e) => handleFileChange(e, setHeroFile, setHeroPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <input type="file" onChange={(e) => handleFileChange(e, setHeroFile, setHeroPreview)} className="absolute inset-0 opacity-0 z-10 cursor-pointer" accept="image/*" />
                                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                         <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Fondo</span>
                                     </div>
@@ -526,7 +551,7 @@ export const AdminSettings = () => {
                                             <span className="text-brand-gray">Sin imagen</span>
                                         </div>
                                     )}
-                                    <input type="file" onChange={(e) => handleFileChange(e, setPromoFile, setPromoPreview)} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
+                                    <input type="file" onChange={(e) => handleFileChange(e, setPromoFile, setPromoPreview)} className="absolute inset-0 opacity-0 z-10 cursor-pointer" accept="image/*" />
                                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                         <span className="text-white font-bold bg-brand-orange px-4 py-2 rounded-full shadow-lg">Cambiar Imagen</span>
                                     </div>

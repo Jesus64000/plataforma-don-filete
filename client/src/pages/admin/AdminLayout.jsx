@@ -1,13 +1,13 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog, FaUserTie, FaBars, FaTimes } from 'react-icons/fa';
 import { api } from '../../services/api';
 import { useCurrency } from '../../context/CurrencyContext';
 import logo from '../../assets/LOGO_DON_FILETE.png';
 
-const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, setIsMobileMenuOpen }) => (
+const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, setIsMobileMenuOpen, dynamicLogoUrl }) => (
     <>
         <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
-            <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
+            <img src={dynamicLogoUrl || logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
             <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">
                 {user?.role === 'EMPLOYEE' ? 'Empleado' : 'Panel Admin'}
             </span>
@@ -83,8 +83,11 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
     const { currency, setCurrency, bcvRate } = useCurrency();
     const [pendingCount, setPendingCount] = useState(0);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [config, setConfig] = useState(null);
 
     useEffect(() => {
+        // Fetch config para el logo dinámico
+        api.get('/config').then(res => setConfig(res.data)).catch(console.error);
         const fetchPendingOrders = async () => {
             try {
                 const res = await api.get('/dashboard', { params: { period: 'today' } }); 
@@ -104,7 +107,7 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
     return (
         <div className="min-h-screen bg-brand-brown-dark text-brand-white flex font-sans">
             <aside className="w-64 bg-brand-brown border-r border-brand-brown-light/20 flex-shrink-0 hidden md:flex flex-col shadow-2xl z-30 sticky top-0 h-screen">
-                <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} />
+                <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} dynamicLogoUrl={config?.logo_url} />
             </aside>
 
             <div className={`fixed inset-0 z-50 md:hidden transition-all duration-300 ${isMobileMenuOpen ? 'visible opacity-100' : 'invisible opacity-0 pointer-events-none'}`}>
@@ -116,7 +119,7 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                       >
                         <FaTimes size={24} />
                       </button>
-                      <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} />
+                      <SidebarContent user={user} activeTab={activeTab} onNavigate={onNavigate} onLogout={onLogout} pendingCount={pendingCount} setIsMobileMenuOpen={setIsMobileMenuOpen} dynamicLogoUrl={config?.logo_url} />
                  </div>
             </div>
 

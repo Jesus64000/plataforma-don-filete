@@ -300,6 +300,50 @@ exports.updateConfig = async (req, res) => {
 };
 
 // ==========================================
+// ♻️ RESTABLECER A VALORES DE FÁBRICA
+// ==========================================
+exports.resetConfigToDefault = async (req, res) => {
+  try {
+    await pool.query(`
+      UPDATE store_config SET 
+        is_open = 1,
+        hero_title = 'La Mejor Carne de Cabimas',
+        hero_subtitle = 'Cortes premium directo a tu parrilla',
+        hero_badge = 'CARNE DE CALIDAD',
+        hero_description = ' ',
+        hero_image_url = NULL,
+        whatsapp_number = '584121673807',
+        promo_title = '¿Buscas Combos Parrilleros?',
+        promo_subtitle = 'Tenemos los mejores paquetes para tu fin de semana.',
+        promo_image_url = NULL,
+        promo_category_id = 2,
+        logo_url = NULL,
+        address = 'Cabimas, Zulia',
+        instagram_url = NULL,
+        facebook_url = NULL,
+        social_tiktok = NULL,
+        hero_title_color = '#FFFFFF',
+        hero_title_size = '5xl',
+        hero_subtitle_color = '#E5E7EB',
+        hero_subtitle_size = 'xl',
+        store_phone = NULL,
+        store_email = 'correo@correo.com',
+        hero_badge_size = 'sm',
+        hero_badge_color = '#ff7043',
+        promo_title_size = '3xl',
+        promo_title_color = '#FFFFFF',
+        promo_subtitle_size = 'lg',
+        promo_subtitle_color = '#ffffff'
+      WHERE id = 1;
+    `);
+    res.json({ message: "Configuración restablecida a valores de fábrica exitosamente." });
+  } catch (error) {
+    console.error("Error al restablecer configuración:", error);
+    res.status(500).json({ error: "Error al restablecer configuración por defecto" });
+  }
+};
+
+// ==========================================
 // 🇻🇪 MOTOR FINANCIERO (TASA BCV)
 // ==========================================
 

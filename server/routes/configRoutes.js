@@ -25,4 +25,7 @@ router.put('/', authController.protect, upload.fields([
 router.post('/bcv/sync', authController.protect, configController.syncBcv);
 router.put('/bcv', authController.protect, configController.updateBcvManual);
 
+// ♻️ RESTABLECER A VALORES DE FÁBRICA
+router.post('/reset', authController.protect, configController.resetConfigToDefault);
+
 module.exports = router;

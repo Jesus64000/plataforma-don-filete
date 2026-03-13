@@ -59,7 +59,7 @@ export const CartProvider = ({ children }) => {
     const clearCart = () => setCartItems([]);
 
     // Cálculos automáticos
-    const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalItems = cartItems.length;
     const cartTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
     return (

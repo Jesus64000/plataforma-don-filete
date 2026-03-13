@@ -228,7 +228,7 @@ export const AdminEmployees = () => {
             {/* MODAL CREAR / EDITAR */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-brand-brown w-full max-w-md rounded-2xl border border-brand-orange/30 shadow-2xl relative">
+                    <div className="bg-brand-brown w-full max-w-md rounded-2xl border border-brand-orange/30 shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
                         <div className="p-6 border-b border-brand-brown-light/20 flex justify-between items-center bg-brand-brown-dark/50 rounded-t-2xl">
                             <h2 className="text-xl font-bold font-display text-white">
                                 {editingEmployee ? 'Editar Empleado' : 'Nuevo Empleado'}
