@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
+import { api, BASE_URL } from '../../services/api';
 import { usePagination } from '../../hooks/usePagination';
-import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { useConfig } from '../../context/ConfigContext';
+import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight, FaTimesCircle, FaEnvelope } from 'react-icons/fa';
 
 // Subcomponente: Cambiar Password
 const ChangePasswordForm = ({ userId }) => {
@@ -64,7 +65,7 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
     const [loading, setLoading] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [orderItems, setOrderItems] = useState([]);
-    const [config, setConfig] = useState(null);
+    const { config } = useConfig();
     
     // Configuración de Paginación (5 items por página)
     const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(orders, 5);
@@ -99,17 +100,8 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
             finally { setLoading(false); }
         };
 
-        // Cargar Configuración Global
-        const fetchConfig = async () => {
-             try {
-                 const res = await api.get('/config');
-                 setConfig(res.data);
-             } catch (error) { console.error("Error cargando configuración", error); }
-        };
-
         fetchProfile();
         fetchOrders();
-        fetchConfig();
     }, []);
 
     // Ver detalle de orden
@@ -153,9 +145,9 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                         <div className="w-16 h-16 bg-brand-orange rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-lg border-2 border-brand-brown-dark">
                             {formData.full_name.charAt(0)}
                         </div>
-                        <div className="text-center md:text-left">
-                            <h1 className="text-2xl font-bold font-display">{formData.full_name}</h1>
-                            <p className="text-brand-gray text-sm">{user.email}</p>
+                        <div className="text-center md:text-left min-w-0 flex-1">
+                            <h1 className="text-2xl font-bold font-display truncate" title={formData.full_name}>{formData.full_name}</h1>
+                            <p className="text-brand-gray text-sm truncate" title={user.email}>{user.email}</p>
                         </div>
                     </div>
                     <div className="flex gap-3 w-full md:w-auto">
@@ -181,17 +173,33 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                             // VISTA DE DETALLE DEL PEDIDO (Estilo Dashboard)
                             <div className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 shadow-xl overflow-hidden">
                                 {/* Header del Detalle */}
-                                <div className="bg-brand-brown-dark/50 p-6 border-b border-brand-brown-light/10 flex justify-between items-center">
-                                    <div className="flex items-center gap-4">
-                                        <button onClick={() => setSelectedOrder(null)} className="p-2 hover:bg-brand-brown-light/10 rounded-full transition-colors text-brand-orange">
-                                            <FaChevronLeft size={20} />
-                                        </button>
-                                        <div>
-                                            <h2 className="text-xl font-bold font-display">Pedido {selectedOrder.order_code}</h2>
-                                            <p className="text-sm text-brand-gray">{new Date(selectedOrder.created_at).toLocaleString()}</p>
+                                {/* CABECERA ESTILO TICKET DIGITAL */}
+                                <div className="flex flex-col items-center justify-center p-6 border-b border-brand-brown-light/10 relative bg-brand-brown-dark/30">
+                                    {/* Botón Cerrar */}
+                                    <button onClick={() => setSelectedOrder(null)} className="absolute left-4 top-4 p-2 text-brand-orange hover:bg-brand-orange/10 rounded-full transition-colors">
+                                        <FaChevronLeft size={20} />
+                                    </button>
+
+                                    {/* Logo Dinámico */}
+                                    {config?.logo_url ? (
+                                        <img 
+                                            src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} 
+                                            alt={config?.store_name} 
+                                            className="w-20 h-20 object-contain drop-shadow-md mb-3"
+                                        />
+                                    ) : (
+                                        <div className="w-20 h-20 bg-brand-orange/20 rounded-full flex items-center justify-center mb-3">
+                                            <span className="text-2xl font-bold text-brand-orange">DF</span>
                                         </div>
-                                    </div>
-                                    <div className={`px-4 py-1 rounded-full text-xs font-bold border ${getStatusColor(selectedOrder.status)}`}>
+                                    )}
+
+                                    <h2 className="text-xl font-bold font-display text-white">Nota de Entrega</h2>
+                                    <p className="text-brand-orange font-bold text-sm">Pedido {selectedOrder.order_code}</p>
+                                    <p className="text-[10px] text-brand-gray mt-1">
+                                        {new Date(selectedOrder.created_at).toLocaleString('es-VE')}
+                                    </p>
+
+                                    <div className={`mt-3 px-4 py-1 rounded-full text-[10px] font-bold border ${getStatusColor(selectedOrder.status)}`}>
                                         {selectedOrder.status === 'COMPLETED' ? 'ENTREGADO' : 
                                          selectedOrder.status === 'PENDING' ? 'PENDIENTE' : 
                                          selectedOrder.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}
@@ -221,9 +229,17 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                                                 </div>
                                             ))}
                                             
-                                            <div className="mt-6 pt-4 border-t border-brand-brown-light/10 flex justify-end gap-2 text-xl font-bold">
-                                                <span className="text-brand-gray">Total:</span>
-                                                <span className="text-green-400 font-display">${Number(selectedOrder.total_amount).toFixed(2)}</span>
+                                            <div className="mt-6 pt-4 border-t border-brand-brown-light/10 flex flex-col items-end">
+                                                <div className="flex items-center gap-2 text-xl font-bold">
+                                                    <span className="text-brand-gray">Total:</span>
+                                                    <span className="text-green-400 font-display">${Number(selectedOrder.total_amount).toFixed(2)}</span>
+                                                </div>
+                                                {selectedOrder.exchange_rate > 1 && (
+                                                    <div className="text-sm font-bold text-brand-gray mt-1 flex items-center gap-1">
+                                                        <span className="opacity-70 text-[10px] uppercase">Eqv.</span>
+                                                        Bs. {(Number(selectedOrder.total_amount) * Number(selectedOrder.exchange_rate)).toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 

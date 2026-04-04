@@ -48,6 +48,23 @@ exports.getConfig = async (req, res) => {
 
     try {
       await pool.query(
+        "ALTER TABLE store_config ADD COLUMN facebook_url VARCHAR(255);",
+      );
+    } catch (e) {}
+
+    try {
+      await pool.query(
+        "ALTER TABLE store_config ADD COLUMN instagram_url VARCHAR(255);",
+      );
+    } catch (e) {}
+
+    try {
+      await pool.query(
+        "ALTER TABLE store_config ADD COLUMN tiktok_url VARCHAR(255);",
+      );
+    } catch (e) {}
+    try {
+      await pool.query(
         "ALTER TABLE store_config ADD COLUMN hero_badge VARCHAR(255);",
       );
     } catch (e) {}
@@ -201,9 +218,9 @@ exports.updateConfig = async (req, res) => {
     // Nuevos campos de identidad
     hero_title_size,
     hero_title_color,
-    social_facebook,
-    social_instagram,
-    social_tiktok,
+    facebook_url,
+    instagram_url,
+    tiktok_url,
     store_address,
     store_phone,
     store_email,
@@ -218,13 +235,13 @@ exports.updateConfig = async (req, res) => {
   const logoFile = (req.files["logo"] && req.files["logo"][0]) || null;
 
   const hero_url = heroFile
-    ? `http://localhost:3001/uploads/${heroFile.filename}`
+    ? `/uploads/${heroFile.filename}`
     : undefined;
   const promo_url = promoFile
-    ? `http://localhost:3001/uploads/${promoFile.filename}`
+    ? `/uploads/${promoFile.filename}`
     : undefined;
   const logo_url = logoFile
-    ? `http://localhost:3001/uploads/${logoFile.filename}`
+    ? `/uploads/${logoFile.filename}`
     : undefined;
 
   try {
@@ -233,7 +250,7 @@ exports.updateConfig = async (req, res) => {
             is_open=?, hero_title=?, hero_subtitle=?, hero_badge=?, hero_description=?, whatsapp_number=?, 
             promo_title=?, promo_subtitle=?, promo_category_id=?,
             hero_title_size=?, hero_title_color=?, facebook_url=?, instagram_url=?, 
-            address=?, store_phone=?, store_email=?, social_tiktok=?,
+            address=?, store_phone=?, store_email=?, tiktok_url=?,
             hero_subtitle_size=?, hero_subtitle_color=?,
             hero_badge_size=?, hero_badge_color=?,
             promo_title_size=?, promo_title_color=?,
@@ -251,12 +268,12 @@ exports.updateConfig = async (req, res) => {
       promo_category_id,
       hero_title_size || "5xl",
       hero_title_color || "#FFFFFF",
-      social_facebook,
-      social_instagram,
+      facebook_url || null,
+      instagram_url || null,
       store_address,
       store_phone,
       store_email,
-      social_tiktok,
+      tiktok_url || null,
 
       // Params nuevos
       req.body.hero_subtitle_size || "xl",

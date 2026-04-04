@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import { BASE_URL } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaShoppingCart, FaBars, FaTimes, FaUserCircle, FaSearch } from 'react-icons/fa';
 
 export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch }) => {
     const { totalItems, setIsCartOpen } = useCart();
-    const { currency, setCurrency, bcvRate, loading } = useCurrency(); // Extraer variables del context
+    const { currency, setCurrency, bcvRate } = useCurrency(); // Extraer variables del context
     const [isMenuOpen, setIsMenuOpen] = useState(false); // Estado para menú móvil
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -36,7 +37,7 @@ export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch 
                 {/* 1. LOGO */}
                 <button onClick={() => handleNav('home')} className="flex items-center space-x-3 rtl:space-x-reverse flex-shrink-0 hover:scale-105 transition-transform">
                     {config?.logo_url ? (
-                        <img src={config.logo_url} className="h-10 object-contain" alt="Logo" />
+                        <img src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} className="h-10 object-contain" alt="Logo" />
                     ) : (
                         <span className="self-center text-2xl font-display font-bold whitespace-nowrap text-brand-orange drop-shadow-md">
                             DON FILETE

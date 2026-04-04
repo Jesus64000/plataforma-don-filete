@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
+import { api, BASE_URL } from '../../services/api';
 import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock, FaMoneyBillWave, FaSync } from 'react-icons/fa';
 import { SketchPicker } from 'react-color';
+import { useConfig } from '../../context/ConfigContext';
 
 // Reusable Style Control Component
 const StyleControls = ({ label, sizeKey, colorKey, config, setConfig }) => {
@@ -156,6 +157,7 @@ const PasswordChangeForm = () => {
 
 // COMPONENTE PRINCIPAL
 export const AdminSettings = () => {
+    const { refreshConfig } = useConfig();
     // ESTADOS
     const [activeTab, setActiveTab] = useState('identity'); // 'identity' | 'hero' | 'promo' | 'security'
     const [config, setConfig] = useState({
@@ -182,9 +184,9 @@ export const AdminSettings = () => {
         promo_subtitle_color: '#e5e7eb',
 
         // Social & Contact
-        social_facebook: '',
-        social_instagram: '',
-        social_tiktok: '',
+        facebook_url: '',
+        instagram_url: '',
+        tiktok_url: '',
         store_address: '',
         store_phone: '',
         promo_title: '',
@@ -208,8 +210,6 @@ export const AdminSettings = () => {
     const [logoPreview, setLogoPreview] = useState(null);
 
     // UX States
-    // NOTA: 'activeTab' ya está definido arriba al inicio del componente, 
-    // así que borramos esta línea duplicada y mal escrita 'actveTab'
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState([]);
 
@@ -232,9 +232,9 @@ export const AdminSettings = () => {
                 bcv_rate: data.bcv_rate || '',
                 bcv_last_update: data.bcv_last_update || ''
             }); 
-            setHeroPreview(data.hero_image_url);
-            setPromoPreview(data.promo_image_url);
-            setLogoPreview(data.logo_url);
+            setHeroPreview(data.hero_image_url ? (data.hero_image_url.startsWith('/') ? `${BASE_URL}${data.hero_image_url}` : data.hero_image_url) : null);
+            setPromoPreview(data.promo_image_url ? (data.promo_image_url.startsWith('/') ? `${BASE_URL}${data.promo_image_url}` : data.promo_image_url) : null);
+            setLogoPreview(data.logo_url ? (data.logo_url.startsWith('/') ? `${BASE_URL}${data.logo_url}` : data.logo_url) : null);
         });
         
         api.get('/categories').then(res => setCategories(res.data));
@@ -245,9 +245,13 @@ export const AdminSettings = () => {
         
         setLoading(true);
         try {
-            await api.post('/config/reset');
-            alert("¡Configuración regresada a sus valores de fábrica! ♻️");
-            window.location.reload();
+            const res = await api.post('/config/reset');
+            setConfig(res.data.config);
+            setLogoPreview(res.data.config.logo_url);
+            setHeroPreview(res.data.config.hero_image_url);
+            setPromoPreview(res.data.config.promo_image_url);
+            alert(res.data.message);
+            refreshConfig();
         } catch (error) {
             console.error(error);
             alert("Error al restablecer: " + (error.response?.data?.error || error.message));
@@ -280,9 +284,9 @@ export const AdminSettings = () => {
         formData.append('hero_badge_color', config.hero_badge_color);
 
         // Social & Identity
-        formData.append('social_facebook', config.social_facebook || '');
-        formData.append('social_instagram', config.social_instagram || '');
-        formData.append('social_tiktok', config.social_tiktok || '');
+        formData.append('facebook_url', config.facebook_url || '');
+        formData.append('instagram_url', config.instagram_url || '');
+        formData.append('tiktok_url', config.tiktok_url || '');
         formData.append('store_address', config.store_address || '');
         formData.append('store_phone', config.store_phone || '');
         formData.append('store_email', config.store_email || '');
@@ -306,6 +310,7 @@ export const AdminSettings = () => {
         try {
             await api.put('/config', formData, { headers: { 'Content-Type': 'multipart/form-data' }});
             alert("¡Configuración guardada y actualizada correctamente!");
+            refreshConfig();
             window.location.reload(); // Recargar para ver cambios globales (logo, etc)
         } catch (error) {
             console.error(error);
@@ -456,9 +461,9 @@ export const AdminSettings = () => {
                         <div className="border-t border-brand-brown-light/10 pt-6">
                             <h3 className="font-bold text-lg text-white mb-4 flex items-center gap-2"><div className="w-1 h-6 bg-brand-orange rounded-full"></div> Redes Sociales</h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <InputGroup label="Facebook URL" icon={FaFacebook} value={config.social_facebook} onChange={v => setConfig({...config, social_facebook: v})} />
-                                <InputGroup label="Instagram URL" icon={FaInstagram} value={config.social_instagram} onChange={v => setConfig({...config, social_instagram: v})} />
-                                <InputGroup label="TikTok URL" icon={FaTiktok} value={config.social_tiktok} onChange={v => setConfig({...config, social_tiktok: v})} />
+                                <InputGroup label="Facebook URL" icon={FaFacebook} value={config.facebook_url} onChange={v => setConfig({...config, facebook_url: v})} />
+                                <InputGroup label="Instagram URL" icon={FaInstagram} value={config.instagram_url} onChange={v => setConfig({...config, instagram_url: v})} />
+                                <InputGroup label="TikTok URL" icon={FaTiktok} value={config.tiktok_url} onChange={v => setConfig({...config, tiktok_url: v})} />
                             </div>
                         </div>
                     </div>

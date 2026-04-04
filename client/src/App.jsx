@@ -17,6 +17,8 @@ import {
     GiPineapple, GiOrangeSlice, GiSaltShaker, GiCampfire, GiKnifeFork, GiChiliPepper
 } from 'react-icons/gi'; 
 import { CartProvider, useCart } from './context/CartContext';
+import { ConfigProvider, useConfig } from './context/ConfigContext';
+import { CurrencyProvider } from './context/CurrencyContext';
 import { CartDrawer } from './components/client/CartDrawer';
 import { CheckoutPage } from './pages/public/CheckoutPage';
 import { CatalogPage } from './pages/public/CatalogPage';
@@ -210,7 +212,7 @@ const CategoriesSection = ({ categories = [], onCategoryClick }) => {
     );
 };
 
-const Footer = ({ config }) => (
+const Footer = ({ config, onNavigate }) => (
     <footer className='bg-brand-brown-dark border-t border-brand-brown-light/20 py-12 mt-12 text-sm'>
         <div className='container mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-3 gap-8'>
             {/* Columna 1: Info Básica */}
@@ -222,13 +224,15 @@ const Footer = ({ config }) => (
                 
                 {/* Redes Sociales (Opcionales) */}
                 <div className="flex gap-4 justify-center md:justify-start text-brand-orange text-xl">
-                    {config?.social_facebook && (
-                        <a href={config.social_facebook} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaFacebook /></a>
+                    {config?.facebook_url && (
+                        <a href={config.facebook_url} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaFacebook /></a>
                     )}
-                    {config?.social_instagram && (
-                        <a href={config.social_instagram} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaInstagram /></a>
+                    {config?.instagram_url && (
+                        <a href={config.instagram_url} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaInstagram /></a>
                     )}
-                    {config?.social_tiktok && (
+                    {config?.tiktok_url && (
+                        <a href={config.tiktok_url} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaTiktok /></a>
+                    ) || config?.social_tiktok && (
                         <a href={config.social_tiktok} target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><FaTiktok /></a>
                     )}
                 </div>
@@ -237,9 +241,9 @@ const Footer = ({ config }) => (
             {/* Columna 2: Enlaces Rápidos */}
             <div className="text-center space-y-2">
                 <h4 className="text-white font-bold mb-4 uppercase tracking-widest">Enlaces</h4>
-                <p className="hover:text-brand-orange cursor-pointer transition-colors">Catálogo</p>
-                <p className="hover:text-brand-orange cursor-pointer transition-colors">Mis Pedidos</p>
-                <p className="hover:text-brand-orange cursor-pointer transition-colors">Términos y Condiciones</p>
+                <p onClick={() => onNavigate('catalog')} className="hover:text-brand-orange cursor-pointer transition-colors">Catálogo</p>
+                <p onClick={() => onNavigate('profile')} className="hover:text-brand-orange cursor-pointer transition-colors">Mis Pedidos</p>
+                <p onClick={() => onNavigate('home')} className="hover:text-brand-orange cursor-pointer transition-colors">Términos y Condiciones</p>
             </div>
 
             {/* Columna 3: Contacto (Opcional) */}
@@ -300,23 +304,17 @@ const MainContent = () => {
     const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
     const [resetToken, setResetToken] = useState(null); // Nuevo estado para token de recuperación
-    const [storeConfig, setStoreConfig] = useState({ is_open: true }); // Nuevo Estado Global
+    const { config: storeConfig, loading: configLoading } = useConfig(); 
     const [quickViewProduct, setQuickViewProduct] = useState(null); // Estado para modal de vista rápida
     const { addToCart } = useCart();
 
     // Verificar sesión al inicio
     useEffect(() => {
-        // Cargar productos, categorías y CONFIGURACIÓN
-        Promise.all([getProducts(), getCategories(), api.get('/config')])
-            .then(([productsData, categoriesData, configRes]) => {
+        // Cargar productos y categorías
+        Promise.all([getProducts(), getCategories()])
+            .then(([productsData, categoriesData]) => {
                 setProducts(productsData);
                 if(Array.isArray(categoriesData)) setCategories(categoriesData);
-                
-                // Configuración de Tienda
-                const cfg = configRes.data;
-                // Normalizar booleanos (MySQL devuelve 1/0)
-                setStoreConfig({ ...cfg, is_open: cfg.is_open === 1 });
-
                 setLoading(false);
             })
             .catch(err => {
@@ -752,20 +750,23 @@ const MainContent = () => {
 
             {currentView}
 
-            {view !== 'admin-dashboard' && view !== 'login' && view !== 'register' && <Footer config={storeConfig} />}
+            {!view.startsWith('admin-') && view !== 'login' && view !== 'register' && (
+                <Footer config={storeConfig} onNavigate={navigateTo} />
+            )}
         </div>
     );
 };
 
-import { CurrencyProvider } from './context/CurrencyContext'; // Añadido para la moneda
 
 export default function App() {
     return (
-        <CurrencyProvider>
-            <CartProvider>
-                <MainContent />
-            </CartProvider>
-        </CurrencyProvider>
+        <ConfigProvider>
+            <CurrencyProvider>
+                <CartProvider>
+                    <MainContent />
+                </CartProvider>
+            </CurrencyProvider>
+        </ConfigProvider>
     );
 }
 

@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog, FaUserTie, FaBars, FaTimes } from 'react-icons/fa';
-import { api } from '../../services/api';
+import { api, BASE_URL } from '../../services/api';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useConfig } from '../../context/ConfigContext';
 import logo from '../../assets/LOGO_DON_FILETE.png';
 
 const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, setIsMobileMenuOpen, dynamicLogoUrl }) => (
     <>
         <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
-            <img src={dynamicLogoUrl || logo} alt="Don Filete" className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" />
+            <img 
+                src={dynamicLogoUrl ? (dynamicLogoUrl.startsWith('/') ? `${BASE_URL}${dynamicLogoUrl}` : dynamicLogoUrl) : logo} 
+                alt="Don Filete" 
+                className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" 
+            />
             <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">
                 {user?.role === 'EMPLOYEE' ? 'Empleado' : 'Panel Admin'}
             </span>
@@ -81,13 +86,11 @@ const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, s
 
 export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToClientView, user }) => {
     const { currency, setCurrency, bcvRate } = useCurrency();
+    const { config } = useConfig();
     const [pendingCount, setPendingCount] = useState(0);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [config, setConfig] = useState(null);
 
     useEffect(() => {
-        // Fetch config para el logo dinámico
-        api.get('/config').then(res => setConfig(res.data)).catch(console.error);
         const fetchPendingOrders = async () => {
             try {
                 const res = await api.get('/dashboard', { params: { period: 'today' } }); 

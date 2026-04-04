@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
+import { api, BASE_URL } from '../../services/api';
 import { 
     FaChartLine, FaClipboardList, FaExclamationTriangle, 
     FaCheckCircle, FaHistory, FaMotorcycle, FaStore,
@@ -7,10 +7,13 @@ import {
     FaUser, FaPhone, FaEnvelope, FaInfoCircle
 } from 'react-icons/fa';
 import jsPDF from 'jspdf';
+import Swal from 'sweetalert2';
+import { useConfig } from '../../context/ConfigContext';
 import { useCurrency } from '../../context/CurrencyContext';
 
 export const AdminDashboard = ({ user, onNavigate }) => {
     const { formatPrice } = useCurrency();
+    const { config } = useConfig();
     const [stats, setStats] = useState({
         totalSales: 0,
         pendingOrders: 0,
@@ -67,73 +70,217 @@ export const AdminDashboard = ({ user, onNavigate }) => {
     };
 
     const handleStatusChange = async (id, newStatus) => {
-        if (!window.confirm(`¿Cambiar estado a ${newStatus}?`)) return;
+        const result = await Swal.fire({
+            title: '¿Confirmar cambio de estado?',
+            text: `El pedido pasará a un nuevo estado: ${newStatus === 'COMPLETED' ? 'ENTREGADO' : newStatus === 'PENDING' ? 'PENDIENTE' : newStatus === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}.`,
+            icon: 'question',
+            iconColor: '#e0592a', // Naranja Don Filete
+            showCancelButton: true,
+            confirmButtonText: 'Sí, cambiar',
+            cancelButtonText: 'Cancelar',
+            background: '#2D221E', // brand-brown
+            color: '#F8F1ED',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                title: 'text-2xl font-display font-bold text-white mb-2',
+                htmlContainer: 'text-brand-gray text-base mb-4',
+                confirmButton: 'bg-gradient-to-r from-brand-orange to-orange-600 px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-orange-500/30 hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6'
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
         try {
             await api.patch(`/orders/${id}`, { status: newStatus });
             // Actualizar dashboard inmediatamente
             fetchStats();
             if (selectedOrder?.id === id) setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+            
+            Swal.fire({
+                title: '¡Actualizado!',
+                text: 'El estado del pedido ha sido actualizado.',
+                icon: 'success',
+                iconColor: '#22c55e',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
+
             // Cerrar modal si se completa o cancelar
-             if (newStatus === 'COMPLETED' || newStatus === 'CANCELLED') setSelectedOrder(null);
-        } catch (error) { console.error(error); }
+            if (newStatus === 'COMPLETED' || newStatus === 'CANCELLED') setSelectedOrder(null);
+        } catch (error) { 
+            console.error(error); 
+            Swal.fire({
+                title: 'Error',
+                text: 'No se pudo actualizar el estado.',
+                icon: 'error',
+                background: '#2D221E',
+                color: '#F8F1ED'
+            });
+        }
+    };
+
+    const showIncomeInfo = () => {
+        Swal.fire({
+            title: 'Información de Ingresos',
+            html: `
+                <div class="text-left space-y-4">
+                    <p class="text-brand-gray">Los ingresos mostrados corresponden a la sumatoria de todos los pedidos con estado <span class="text-blue-400 font-bold">Confirmado</span> o <span class="text-green-400 font-bold">Entregado</span>.</p>
+                    <div class="bg-brand-orange/10 p-4 rounded-2xl border border-brand-orange/20">
+                        <p class="text-[10px] text-brand-orange font-bold uppercase tracking-widest mb-1">Nota sobre Moneda:</p>
+                        <p class="text-sm text-white">Se calculan netamente en <strong>Dólares ($)</strong> para mantener la precisión histórica y evitar discrepancias por la fluctuación del Bolívar.</p>
+                    </div>
+                </div>
+            `,
+            icon: 'info',
+            iconColor: '#e0592a',
+            background: '#2D221E',
+            color: '#F8F1ED',
+            confirmButtonText: 'Entendido',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2.5rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95 p-8',
+                title: 'text-2xl font-display font-bold text-white mb-4',
+                confirmButton: 'bg-gradient-to-r from-brand-orange to-orange-600 px-10 py-3 rounded-xl font-bold text-white shadow-lg shadow-orange-500/20 hover:scale-105 transition-all'
+            }
+        });
     };
 
     // Imprimir Ticket
-    const printOrderTicket = (order, items) => {
+    const printOrderTicket = async (order, items) => {
         const doc = new jsPDF({
-            orientation: 'portrait',
+            orientation: 'p',
             unit: 'mm',
             format: [80, 200]
         });
-        doc.setFont('courier', 'bold');
-        doc.setFontSize(12);
+
         let y = 10;
-        doc.text('DON FILETE', 40, y, { align: 'center' });
-        y += 5;
-        doc.setFontSize(8);
-        doc.setFont('courier', 'normal');
-        doc.text('El sabor que nos une', 40, y, { align: 'center' });
-        y += 5;
-        doc.text('--------------------------------', 40, y, { align: 'center' });
-        y += 5;
-        doc.setFontSize(9);
-        doc.text(`Pedido: ${order.order_code}`, 5, y);
-        y += 5;
-        doc.text(`Fecha: ${new Date(order.created_at).toLocaleString()}`, 5, y);
-        y += 5;
-        doc.text(`Cliente: ${order.receiver_name}`, 5, y);
-        y += 5;
-        doc.text(`Tel: ${order.receiver_phone || 'N/A'}`, 5, y);
-        y += 5;
-        doc.text(`Entrega: ${order.delivery_method}`, 5, y);
-        y += 5;
-        if (order.delivery_method === 'DELIVERY' && order.delivery_address) {
-            doc.text(`Dir: ${order.delivery_address.substring(0, 30)}...`, 5, y);
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(14);
+
+        // Intentar cargar Logo Dinámico
+        const logoUrl = config?.logo_url;
+        let logoLoaded = false;
+        if (logoUrl) {
+            try {
+                const fullLogoUrl = logoUrl.startsWith('/') ? `${BASE_URL}${logoUrl}` : logoUrl;
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.src = fullLogoUrl;
+                
+                await new Promise((resolve) => {
+                    img.onload = () => {
+                        // --- Transformación a Negro Sólido para Ticket ---
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                        ctx.globalCompositeOperation = 'source-in';
+                        ctx.fillStyle = 'black';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        const blackLogo = canvas.toDataURL('image/png');
+
+                        const maxWidth = 40;
+                        const ratio = img.width / img.height;
+                        const width = maxWidth;
+                        const height = maxWidth / ratio;
+                        doc.addImage(blackLogo, 'PNG', (80 - width) / 2, y, width, height);
+                        y += height + 5;
+                        logoLoaded = true;
+                        resolve();
+                    };
+                    img.onerror = resolve; // Continuar si falla
+                });
+            } catch (err) { console.warn("Error cargando logo:", err); }
+        }
+
+        // Encabezado (Solo si NO hay logo)
+        if (!logoLoaded) {
+            doc.text(config?.store_name || 'DON FILETE', 40, y, { align: 'center' });
             y += 5;
         }
+        doc.setFontSize(8);
+        doc.setFont('courier', 'normal');
+        doc.text(config?.slogan || 'El sabor que nos une', 40, y, { align: 'center' });
+        y += 5;
+        doc.text('--------------------------------', 40, y, { align: 'center' });
+        y += 5;
+
+        // Datos del Pedido
+        doc.setFontSize(9);
+        doc.setFont('courier', 'bold');
+        doc.text(`ORDEN: ${order.order_code}`, 5, y);
+        y += 5;
+        doc.setFont('courier', 'normal');
+        doc.text(`FECHA: ${new Date(order.created_at).toLocaleString()}`, 5, y);
+        y += 5;
+        doc.text(`CLIENTE: ${order.receiver_name.toUpperCase()}`, 5, y);
+        y += 5; 
+        doc.text(`TEL: ${order.receiver_phone || 'N/A'}`, 5, y);
+        y += 5;
+        doc.text(`TIPO: ${order.delivery_method === 'DELIVERY' ? 'DOMICILIO' : 'RETIRO LOCAL'}`, 5, y);
+        y += 5;
+        
+        if (order.delivery_method === 'DELIVERY' && order.delivery_address) {
+            const splitAddress = doc.splitTextToSize(`DIR: ${order.delivery_address}`, 70);
+            doc.text(splitAddress, 5, y);
+            y += (splitAddress.length * 4) + 1;
+        }
+
         doc.text('--------------------------------', 40, y, { align: 'center' });
         y += 5;
         doc.setFontSize(8);
-        doc.text('CANT  DESCRIPCION       TOTAL', 5, y);
+        doc.setFont('courier', 'bold');
+        doc.text('CANT  DESCRIPCIÓN      TOTAL', 5, y);
         y += 4;
+        doc.setFont('courier', 'normal');
+
         items.forEach(item => {
             const name = item.name.substring(0, 15);
             const price = Number(item.price || item.unit_price_snapshot || 0);
             const qty = Number(item.quantity);
-            const unitLabel = item.unit_type === 'KG' ? 'kg' : 'und';
+            const unitLabel = item.unit_type === 'KG' ? 'kg' : 'un';
             
-            const line = `${qty}${unitLabel} x ${name.padEnd(13)} ${formatPrice(price * qty)}`;
-            doc.text(line, 5, y);
+            // Línea formateada
+            const qtyStr = `${qty}${unitLabel}`.padEnd(5);
+            const priceStr = formatPrice(price * qty).padStart(10);
+            doc.text(`${qtyStr} ${name.padEnd(15)} ${priceStr}`, 5, y);
             y += 4;
         });
+
         doc.text('--------------------------------', 40, y, { align: 'center' });
         y += 5;
-        doc.setFontSize(10);
+        
+        // Totales
+        doc.setFontSize(11);
         doc.setFont('courier', 'bold');
-        doc.text(`TOTAL A PAGAR: $${Number(order.total_amount).toFixed(2)}`, 40, y, { align: 'center' });
-        y += 10;
+        const totalUSD = `TOTAL USD: $${Number(order.total_amount).toFixed(2)}`;
+        doc.text(totalUSD, 40, y, { align: 'center' });
+        y += 6;
+        
+        if (order.exchange_rate > 1) {
+            const totalBSVal = Number(order.total_amount) * (Number(order.exchange_rate) || 1);
+            const totalBS = `TOTAL BS: Bs. ${totalBSVal.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`;
+            doc.text(totalBS, 40, y, { align: 'center' });
+            y += 6;
+        }
+
+        y += 4;
         doc.setFontSize(8);
-        doc.text('Gracias por su compra!', 40, y, { align: 'center' });
+        doc.setFont('courier', 'italic');
+        doc.text('¡Gracias por preferirnos!', 40, y, { align: 'center' });
+        y += 4;
+        doc.text(config?.instagram_user ? `@${config.instagram_user}` : '', 40, y, { align: 'center' });
+
         window.open(doc.output('bloburl'), '_blank');
     };
 
@@ -145,29 +292,47 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                 <div className="fixed inset-0 bg-black/80 flex justify-end z-[60] backdrop-blur-sm transition-all" onClick={() => setSelectedOrder(null)}>
                     <div className="w-full md:w-[500px] bg-brand-brown h-full shadow-2xl overflow-y-auto p-6 border-l border-brand-orange/20 animate-slide-in-right" onClick={e => e.stopPropagation()}>
                         
-                        {/* Cabecera del Modal */}
-                        <div className="flex justify-between items-start mb-6 border-b border-brand-brown-light/10 pb-4">
-                            <div>
-                                <h3 className="font-bold text-xl text-white font-display">Orden #{selectedOrder.order_code}</h3>
-                                <div className="mt-2 flex gap-2 flex-wrap">
-                                    <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${
-                                        selectedOrder.status === 'PENDING' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/10' :
-                                        selectedOrder.status === 'CONFIRMED' ? 'text-blue-500 border-blue-500/20 bg-blue-500/10' :
-                                        selectedOrder.status === 'COMPLETED' ? 'text-green-500 border-green-500/20 bg-green-500/10' :
-                                        'text-red-500 border-red-500/20 bg-red-500/10'
-                                    }`}>
-                                        {selectedOrder.status === 'COMPLETED' ? 'ENTREGADO' : 
-                                         selectedOrder.status === 'PENDING' ? 'PENDIENTE' : 
-                                         selectedOrder.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}
-                                    </span>
-                                    <span className="px-2 py-1 rounded-full text-[10px] font-bold border text-brand-gray border-brand-brown-light/20 bg-brand-brown-light/5">
-                                        {selectedOrder.delivery_method === 'DELIVERY' ? 'DOMICILIO' : 'RETIRO EN LOCAL'}
-                                    </span>
-                                </div>
-                            </div>
-                            <button onClick={() => setSelectedOrder(null)} className="text-brand-gray hover:text-white bg-brand-brown-light/20 p-2 rounded-full hover:bg-red-500/20 transition-all">
+                        {/* CABECERA ESTILO TICKET DIGITAL */}
+                        <div className="flex flex-col items-center justify-center mb-6 pb-6 border-b border-brand-brown-light/20 relative">
+                            {/* Botón Cerrar */}
+                            <button onClick={() => setSelectedOrder(null)} className="absolute right-0 top-0 p-2 text-brand-gray hover:text-white hover:bg-white/5 rounded-full transition-all">
                                 <FaTimesCircle size={20}/>
                             </button>
+
+                            {/* Logo Dinámico */}
+                            {config?.logo_url ? (
+                                <img 
+                                    src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} 
+                                    alt={config?.store_name} 
+                                    className="w-16 h-16 object-contain drop-shadow-md mb-2"
+                                />
+                            ) : (
+                                <div className="w-16 h-16 bg-brand-orange/20 rounded-full flex items-center justify-center mb-2">
+                                    <span className="text-xl font-bold text-brand-orange">DF</span>
+                                </div>
+                            )}
+
+                            <h3 className="font-bold text-lg text-white font-display text-center">Nota de Entrega</h3>
+                            <p className="text-brand-orange font-bold text-sm">Pedido {selectedOrder.order_code}</p>
+                            <p className="text-[10px] text-brand-gray mt-1 opacity-70">
+                                {new Date(selectedOrder.created_at).toLocaleString('es-VE')}
+                            </p>
+
+                            <div className="mt-3 flex gap-2 flex-wrap justify-center">
+                                <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${
+                                    selectedOrder.status === 'PENDING' ? 'text-yellow-500 border-yellow-500/20 bg-yellow-500/10' :
+                                    selectedOrder.status === 'CONFIRMED' ? 'text-blue-500 border-blue-500/20 bg-blue-500/10' :
+                                    selectedOrder.status === 'COMPLETED' ? 'text-green-500 border-green-500/20 bg-green-500/10' :
+                                    'text-red-500 border-red-500/20 bg-red-500/10'
+                                }`}>
+                                    {selectedOrder.status === 'COMPLETED' ? 'ENTREGADO' : 
+                                     selectedOrder.status === 'PENDING' ? 'PENDIENTE' : 
+                                     selectedOrder.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}
+                                </span>
+                                <span className="px-2 py-1 rounded-full text-[10px] font-bold border text-brand-gray border-brand-brown-light/20 bg-brand-brown-light/5">
+                                    {selectedOrder.delivery_method === 'DELIVERY' ? 'DOMICILIO' : 'RETIRO EN LOCAL'}
+                                </span>
+                            </div>
                         </div>
 
                         {/* Acciones Rápidas */}
@@ -289,30 +454,46 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             );
                         })()}
 
-                        <div className="space-y-3 mb-6 bg-brand-brown-light/5 p-4 rounded-xl">
+                        <div className="space-y-4 mb-6 bg-brand-brown-light/5 p-4 rounded-xl max-h-80 overflow-y-auto custom-scrollbar">
                             <h4 className="text-xs font-bold text-brand-gray uppercase tracking-wider mb-2">Productos</h4>
                             {orderItems.length === 0 ? <p className="text-xs text-center p-4">Cargando items...</p> : 
                             orderItems.map((item, idx) => (
-                                <div key={idx} className="flex justify-between items-center text-sm border-b border-brand-brown-light/5 last:border-0 pb-2 last:pb-0">
-                                    <div className="flex items-center gap-3">
-                                        <span className="bg-brand-orange/20 min-w-[36px] px-2 h-6 flex items-center justify-center rounded text-xs font-bold text-brand-orange whitespace-nowrap">
-                                            {Number(item.quantity)}{item.unit_type === 'KG' ? 'kg' : 'und'}
-                                        </span>
-                                        <span className="text-gray-300">{item.name}</span>
+                                <div key={idx} className="flex justify-between items-center group transition-colors hover:bg-brand-brown-dark/20 p-1 rounded-lg">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        {/* Miniatura del Producto */}
+                                        <div className="relative shrink-0">
+                                            <img 
+                                                src={item.image_url || 'https://via.placeholder.com/40'} 
+                                                alt={item.name} 
+                                                className="w-10 h-10 object-cover rounded-lg border border-brand-brown-light/20 shadow-sm"
+                                            />
+                                            <span className="absolute -top-2 -right-2 bg-brand-orange text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-md ring-2 ring-brand-brown">
+                                                {Number(item.quantity)}{item.unit_type === 'KG' ? 'kg' : 'x'}
+                                            </span>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-gray-200 font-medium truncate text-sm" title={item.name}>{item.name}</p>
+                                            <p className="text-[10px] text-brand-gray uppercase">{item.unit_type === 'KG' ? 'Venta por peso' : 'Venta por unidad'}</p>
+                                        </div>
                                     </div>
-                                    <span className="font-bold text-white">{formatPrice(item.price || item.unit_price_snapshot)}</span> 
+                                    <div className="text-right shrink-0 ml-4">
+                                        <p className="font-bold text-white text-sm">{formatPrice(item.price || item.unit_price_snapshot)}</p>
+                                        <p className="text-[10px] text-brand-gray">${(Number(item.price || item.unit_price_snapshot) / (Number(selectedOrder.exchange_rate) || 1)).toFixed(2)} USD</p>
+                                    </div>
                                 </div>
                             ))}
                             <div className="flex justify-between items-center pt-4 border-t border-brand-brown-light/20 mt-2">
                                 <span className="text-brand-gray font-bold">Total General</span>
                                 <div className="text-right">
-                                    <span className="text-2xl font-display font-bold text-brand-orange">
-                                        {/* Fallback to USD for historical orders lacking exchange_rate or fallback 1.0 */}
-                                        {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1) 
-                                            ? `$${Number(selectedOrder.total_amount).toFixed(2)}` 
-                                            : formatPrice(selectedOrder.total_amount)}
-                                    </span>
-                                    {(!selectedOrder.exchange_rate || Number(selectedOrder.exchange_rate) === 1) && (
+                                    <div className="text-2xl font-display font-bold text-brand-orange">
+                                        ${Number(selectedOrder.total_amount).toFixed(2)}
+                                    </div>
+                                    {selectedOrder.exchange_rate > 1 ? (
+                                        <div className="text-sm font-bold text-brand-gray mt-1 flex items-center justify-end gap-1">
+                                            <span className="opacity-70 text-[10px] uppercase">Eqv.</span>
+                                            Bs. {(Number(selectedOrder.total_amount) * Number(selectedOrder.exchange_rate)).toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+                                        </div>
+                                    ) : (
                                         <p className="text-[10px] text-brand-gray mt-1">Pedido histórico (Fijo en USD)</p>
                                     )}
                                 </div>
@@ -321,11 +502,36 @@ export const AdminDashboard = ({ user, onNavigate }) => {
 
                         <div className="space-y-3 border-t border-brand-brown-light/20 pt-6">
                             <h4 className="text-xs font-bold text-brand-gray uppercase tracking-wider mb-2">Gestionar Estado</h4>
-                            <div className="grid grid-cols-2 gap-3">
-                                <button onClick={() => handleStatusChange(selectedOrder.id, 'CONFIRMED')} className="bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-600/30 py-3 rounded-xl font-bold text-sm transition-all">Confirmar</button>
-                                <button onClick={() => handleStatusChange(selectedOrder.id, 'COMPLETED')} className="bg-green-600/20 hover:bg-green-600 text-green-400 hover:text-white border border-green-600/30 py-3 rounded-xl font-bold text-sm transition-all">Entregar</button>
-                            </div>
-                            <button onClick={() => handleStatusChange(selectedOrder.id, 'CANCELLED')} className="w-full bg-red-900/10 hover:bg-red-900/40 text-red-500 border border-red-500/20 py-3 rounded-xl font-bold text-sm transition-all">Cancelar Pedido</button>
+                            <select
+                                value={selectedOrder.status}
+                                onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
+                                disabled={selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CANCELLED'}
+                                className={`w-full p-3 rounded-xl text-sm font-bold border outline-none appearance-none cursor-pointer transition-all
+                                    ${selectedOrder.status === 'PENDING' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' : ''}
+                                    ${selectedOrder.status === 'CONFIRMED' ? 'bg-blue-500/10 text-blue-500 border-blue-500/30' : ''}
+                                    ${selectedOrder.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500 border-green-500/30 cursor-not-allowed' : ''}
+                                    ${selectedOrder.status === 'CANCELLED' ? 'bg-red-500/10 text-red-500 border-red-500/30 cursor-not-allowed' : ''}
+                                `}
+                            >
+                                {selectedOrder.status === 'PENDING' && (
+                                    <>
+                                        <option value="PENDING" className="bg-brand-brown">🕒 Pendiente</option>
+                                        <option value="CONFIRMED" className="bg-brand-brown">✅ Confirmar Pedido</option>
+                                        <option value="CANCELLED" className="bg-brand-brown">❌ Cancelar Pedido</option>
+                                    </>
+                                )}
+
+                                {selectedOrder.status === 'CONFIRMED' && (
+                                    <>
+                                        <option value="CONFIRMED" className="bg-brand-brown text-blue-500">🔵 Confirmado</option>
+                                        <option value="COMPLETED" className="bg-brand-brown text-green-500">🏠 Marcar como Entregado</option>
+                                        <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelar Pedido</option>
+                                    </>
+                                )}
+
+                                {selectedOrder.status === 'COMPLETED' && <option value="COMPLETED" className="bg-brand-brown text-green-500">📦 Entregado</option>}
+                                {selectedOrder.status === 'CANCELLED' && <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelado</option>}
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -357,11 +563,16 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             </select>
                         </div>
 
-                        <div className="flex items-center gap-3 relative z-10 mt-4 group cursor-help" title="Los ingresos se calculan netamente en USD ($) para evitar discrepancias por fluctuaciones históricas de la moneda.">
+                        <div className="flex items-center gap-3 relative z-10 mt-4 group">
                             <p className="text-4xl font-display font-bold text-white">
                                 {loading ? '...' : `$${Number(stats.totalSales).toFixed(2)}`}
                             </p>
-                            <FaInfoCircle className="text-brand-gray/50 hover:text-brand-orange transition-colors text-xl" />
+                            <button 
+                                onClick={showIncomeInfo}
+                                className="text-brand-gray/50 hover:text-brand-orange transition-all hover:scale-110 active:scale-95 cursor-pointer p-1"
+                            >
+                                <FaInfoCircle className="text-xl" />
+                            </button>
                         </div>
                     </div>
                 )}

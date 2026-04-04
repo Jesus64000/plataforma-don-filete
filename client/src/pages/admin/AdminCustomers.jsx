@@ -84,8 +84,8 @@ export const AdminCustomers = () => {
                             <p className="flex items-center gap-2 hover:text-white transition-colors" title="Teléfono">
                                 <FaPhone className="text-xs text-brand-orange" /> {user.phone || 'Sin Teléfono'}
                             </p>
-                            <p className="flex items-center gap-2 hover:text-white transition-colors truncate" title={user.email}>
-                                <FaEnvelope className="text-xs text-brand-orange" /> {user.email}
+                            <p className="flex items-center gap-2 hover:text-white transition-colors truncate max-w-full" title={user.email}>
+                                <FaEnvelope className="text-xs text-brand-orange shrink-0" /> {user.email}
                             </p>
                             <p className="flex items-center gap-2 hover:text-white transition-colors">
                                 <FaCalendarAlt className="text-xs text-brand-orange" /> Reg: {new Date(user.created_at).toLocaleDateString()}
@@ -160,9 +160,11 @@ export const AdminCustomers = () => {
                                                 <label className="text-xs text-brand-gray block">Nombre Completo</label>
                                                 <p className="text-white font-medium text-lg">{selectedUser.full_name}</p>
                                             </div>
-                                            <div>
+                                            <div className="max-w-full overflow-hidden">
                                                 <label className="text-xs text-brand-gray block">Email</label>
-                                                <p className="text-white font-light flex items-center gap-2"><FaEnvelope className="text-brand-orange/50"/> {selectedUser.email}</p>
+                                                <p className="text-white font-light flex items-center gap-2 truncate" title={selectedUser.email}>
+                                                    <FaEnvelope className="text-brand-orange/50 shrink-0"/> {selectedUser.email}
+                                                </p>
                                             </div>
                                             <div>
                                                 <label className="text-xs text-brand-gray block">Cédula / RIF</label>
