@@ -54,6 +54,7 @@ exports.createOrder = async (req, res) => {
 
     } catch (error) {
         await connection.rollback();
+        console.error("Error al crear la orden en el servidor:", error);
         res.status(500).json({ error: error.message });
     } finally {
         connection.release();

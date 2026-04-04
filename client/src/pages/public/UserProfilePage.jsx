@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, BASE_URL } from '../../services/api';
+import { api, SERVER_URL, BASE_URL } from '../../services/api';
 import { usePagination } from '../../hooks/usePagination';
 import { useConfig } from '../../context/ConfigContext';
 import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight, FaTimesCircle, FaEnvelope } from 'react-icons/fa';
@@ -183,7 +183,7 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                                     {/* Logo Dinámico */}
                                     {config?.logo_url ? (
                                         <img 
-                                            src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} 
+                                            src={config.logo_url.startsWith('/') ? `${SERVER_URL}${config.logo_url}` : config.logo_url} 
                                             alt={config?.store_name} 
                                             className="w-20 h-20 object-contain drop-shadow-md mb-3"
                                         />

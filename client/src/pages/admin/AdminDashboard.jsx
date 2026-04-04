@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, BASE_URL } from '../../services/api';
+import { api, SERVER_URL, BASE_URL } from '../../services/api';
 import { 
     FaChartLine, FaClipboardList, FaExclamationTriangle, 
     FaCheckCircle, FaHistory, FaMotorcycle, FaStore,
@@ -463,7 +463,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                         {/* Miniatura del Producto */}
                                         <div className="relative shrink-0">
                                             <img 
-                                                src={item.image_url || 'https://via.placeholder.com/40'} 
+                                                src={item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${SERVER_URL}${item.image_url}`) : 'https://via.placeholder.com/40'} 
                                                 alt={item.name} 
                                                 className="w-10 h-10 object-cover rounded-lg border border-brand-brown-light/20 shadow-sm"
                                             />

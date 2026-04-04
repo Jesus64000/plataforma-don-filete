@@ -1,6 +1,7 @@
 import React from 'react';
 import { useCart } from '../../context/CartContext';
-import { useCurrency } from '../../context/CurrencyContext'; // Añadido
+import { useCurrency } from '../../context/CurrencyContext';
+import { SERVER_URL } from '../../services/api';
 import { FaTimes, FaTrash } from 'react-icons/fa';
 
 export const CartDrawer = ({ onCheckout }) => {
@@ -36,9 +37,12 @@ export const CartDrawer = ({ onCheckout }) => {
                         </div>
                     ) : (
                         cartItems.map(item => (
-                            <div key={item.id} className='flex gap-4 bg-brand-brown/50 p-3 rounded-xl border border-brand-brown-light/10'>
-                                {/* Imagen */}
-                                <img src={item.image_url} alt={item.name} className='w-20 h-20 object-cover rounded-lg' />
+                            <div key={`${item.id}-${item.quantity}`} className='flex gap-4 bg-brand-brown/50 p-3 rounded-xl border border-brand-brown-light/10 animate-fadeIn'>
+                                <img 
+                                    src={item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${SERVER_URL}${item.image_url}`) : null} 
+                                    alt={item.name} 
+                                    className='w-20 h-20 object-cover rounded-lg bg-brand-brown-dark border border-brand-brown-light/20' 
+                                />
                                 
                                 {/* Info */}
                                 <div className='flex-1'>
@@ -47,14 +51,16 @@ export const CartDrawer = ({ onCheckout }) => {
                                     
                                     {/* Controles (+ -) */}
                                     <div className='flex items-center gap-3 mt-2'>
-                                        <button onClick={() => updateQuantity(item.id, -0.5)} className='w-6 h-6 bg-brand-brown-light rounded flex items-center justify-center text-white hover:bg-brand-orange'>-</button>
-                                        <span className='text-white text-sm'>{item.quantity} kg</span>
-                                        <button onClick={() => updateQuantity(item.id, 0.5)} className='w-6 h-6 bg-brand-brown-light rounded flex items-center justify-center text-white hover:bg-brand-orange'>+</button>
+                                        <button onClick={() => updateQuantity(item.id, -0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>-</button>
+                                        <span className='text-white font-bold min-w-[50px] text-center bg-brand-brown-dark rounded py-1 border border-brand-brown-light/20'>
+                                            {item.quantity} {item.unit_type === 'KG' ? 'kg' : 'un.'}
+                                        </span>
+                                        <button onClick={() => updateQuantity(item.id, 0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>+</button>
                                     </div>
                                 </div>
 
                                 {/* Eliminar */}
-                                <button onClick={() => removeFromCart(item.id)} className='text-gray-500 hover:text-red-500 h-fit'>
+                                <button onClick={() => removeFromCart(item.id)} className='text-gray-500 hover:text-red-500 h-fit p-2 transition-colors'>
                                     <FaTrash />
                                 </button>
                             </div>

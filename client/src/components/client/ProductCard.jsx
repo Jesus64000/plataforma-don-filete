@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCart } from '../../context/CartContext';
+import { SERVER_URL } from '../../services/api';
 import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaCartPlus, FaBan, FaEye, FaStopwatch } from 'react-icons/fa';
 
@@ -42,7 +43,7 @@ export const ProductCard = ({ product, onQuickView, onProductClick }) => { // on
             {/* Si existe onProductClick, navegar al detalle. Si no, usar QuickView. */}
             <div className="aspect-square relative bg-gray-800 overflow-hidden cursor-pointer" onClick={() => onProductClick ? onProductClick(product) : onQuickView(product)}>
                 <img 
-                    src={product.image_url} 
+                    src={product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : null} 
                     alt={product.name} 
                     className={`w-full h-full object-cover transition-transform duration-700 ${isOutOfStock ? 'grayscale' : 'group-hover:scale-110'}`} 
                 />

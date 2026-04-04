@@ -27,7 +27,7 @@ exports.getAllProducts = async (req, res) => {
 // 2. CREAR PRODUCTO (Con Imagen)
 exports.createProduct = async (req, res) => {
     const { name, description, price, category_id, unit_type, is_featured, compare_price, is_active } = req.body;
-    const image_url = req.file ? `http://localhost:3001/uploads/${req.file.filename}` : null;
+    const image_url = req.file ? `/uploads/${req.file.filename}` : null;
 
     try {
         // CORRECCIÓN DOCTOR: Asegurar que is_featured sea 0 si no se envía explícitamente "1"
@@ -56,7 +56,7 @@ exports.updateProduct = async (req, res) => {
         // Si suben foto nueva, necesitamos borrar la vieja primero
         let newImageUrl = null;
         if (req.file) {
-            newImageUrl = `http://localhost:3001/uploads/${req.file.filename}`;
+            newImageUrl = `/uploads/${req.file.filename}`;
             
             // Buscar foto vieja para borrarla
             const [rows] = await pool.query('SELECT image_url FROM products WHERE id = ?', [id]);

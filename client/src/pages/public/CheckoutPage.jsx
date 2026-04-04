@@ -35,7 +35,7 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
                 
                 // Actualizamos localStorage ya que estamos aquí
                 localStorage.setItem('don_filete_user', JSON.stringify(userData));
-            } catch (e) {
+            } catch {
                 // Si falla API, nos quedamos con lo de localStorage
             }
 
@@ -114,8 +114,9 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
             }, 1000);
 
         } catch (error) {
-            console.error("Error:", error);
-            alert("Hubo un error al guardar tu pedido. Revisa tu conexión.");
+            console.error("Error al guardar pedido:", error);
+            const errorMsg = error.response?.data?.error || error.response?.data?.message || "Revisa tu conexión.";
+            alert(`Hubo un error al guardar tu pedido: ${errorMsg}`);
             setLoading(false);
         }
     };

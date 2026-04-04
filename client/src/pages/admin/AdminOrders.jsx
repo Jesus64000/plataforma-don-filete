@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api, BASE_URL } from '../../services/api';
+import { api, SERVER_URL, BASE_URL } from '../../services/api';
 import { FaEye, FaMotorcycle, FaStore, FaClock, FaCheckCircle, FaTimesCircle, FaMapMarkerAlt, FaWhatsapp, FaPrint, FaUser, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import Swal from 'sweetalert2';
@@ -400,9 +400,9 @@ export const AdminOrders = () => {
                             {/* Logo Dinámico */}
                             {config?.logo_url ? (
                                 <img 
-                                    src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} 
+                                    src={config.logo_url.startsWith('/') ? `${SERVER_URL}${config.logo_url}` : config.logo_url} 
                                     alt={config?.store_name} 
-                                    className="w-16 h-16 object-contain drop-shadow-md mb-2"
+                                    className="w-20 h-20 object-contain drop-shadow-md mb-3"
                                 />
                             ) : (
                                 <div className="w-16 h-16 bg-brand-orange/20 rounded-full flex items-center justify-center mb-2">
@@ -543,7 +543,7 @@ export const AdminOrders = () => {
                                         {/* Miniatura del Producto */}
                                         <div className="relative shrink-0">
                                             <img 
-                                                src={item.image_url || 'https://via.placeholder.com/40'} 
+                                                src={item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${SERVER_URL}${item.image_url}`) : 'https://via.placeholder.com/40'} 
                                                 alt={item.name} 
                                                 className="w-10 h-10 object-cover rounded-lg border border-brand-brown-light/20 shadow-sm"
                                             />

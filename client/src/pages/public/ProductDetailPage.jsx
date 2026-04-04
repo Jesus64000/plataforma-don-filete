@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useCart } from '../../context/CartContext';
+import { SERVER_URL } from '../../services/api';
 import { FaArrowLeft, FaPlus, FaMinus, FaShoppingCart, FaHeart } from 'react-icons/fa';
 
 export const ProductDetailPage = ({ product, onBack }) => {
@@ -33,7 +34,7 @@ export const ProductDetailPage = ({ product, onBack }) => {
                             Premium
                         </span>
                         <img 
-                            src={product.image_url} 
+                            src={product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : 'https://via.placeholder.com/600'} 
                             alt={product.name} 
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
@@ -42,7 +43,10 @@ export const ProductDetailPage = ({ product, onBack }) => {
                     <div className="grid grid-cols-4 gap-4">
                         {[1,2,3].map((i) => (
                             <div key={i} className="aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-brand-orange cursor-pointer opacity-70 hover:opacity-100 transition-all">
-                                <img src={product.image_url} className="w-full h-full object-cover" />
+                                <img 
+                                    src={product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : 'https://via.placeholder.com/200'}
+                                    className="w-full h-full object-cover" 
+                                />
                             </div>
                         ))}
                     </div>

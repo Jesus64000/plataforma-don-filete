@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FaCheckCircle, FaWhatsapp, FaFilePdf, FaArrowRight } from 'react-icons/fa';
-import logo from '../../assets/LOGO_DON_FILETE.png';
+import { SERVER_URL } from '../../services/api';
+import logoFallback from '../../assets/LOGO_DON_FILETE.png';
 
 export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
+    // 1. Hooks siempre al inicio
+    const [transactionId] = useState(() => Date.now().toString().slice(-6));
+
     // Si por error entran sin orden, volver al inicio
     if (!lastOrder) return (
         <div className="min-h-screen bg-brand-brown-dark flex items-center justify-center text-white">
@@ -17,6 +21,11 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
         window.open(url, '_blank');
     };
 
+    // Construir URL del Logo Dinámico
+    const storeLogo = config?.logo_url 
+        ? (config.logo_url.startsWith('http') ? config.logo_url : `${SERVER_URL}${config.logo_url}`)
+        : logoFallback;
+
     return (
         <div className="min-h-screen bg-brand-brown-dark text-brand-white font-sans flex flex-col items-center justify-center p-4 text-center">
             
@@ -25,7 +34,7 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
                 <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-orange via-yellow-500 to-brand-orange"></div>
                 
                 <div className="flex flex-col items-center mb-6">
-                    <img src={logo} alt="Don Filete" className="h-20 w-auto object-contain mb-4" />
+                    <img src={storeLogo} alt="Don Filete" className="h-20 w-auto object-contain mb-4" />
                     <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center border-2 border-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.3)] animate-pulse">
                         <FaCheckCircle className="text-green-500 text-3xl" />
                     </div>
@@ -64,7 +73,7 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
                 </div>
             </div>
             
-            <p className="mt-8 text-xs text-brand-gray opacity-50">ID de transacción: {Date.now().toString().slice(-6)}</p>
+            <p className="mt-8 text-xs text-brand-gray opacity-50">ID de transacción: {transactionId}</p>
         </div>
     );
 };

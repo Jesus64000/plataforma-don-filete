@@ -1,8 +1,10 @@
-// client/src/services/api.js
 import axios from 'axios';
 
-const API_URL = 'http://localhost:3001/api';
-export const BASE_URL = 'http://localhost:3001';
+// Detectar automáticamente la IP del host actual (PC servidor)
+const currentHost = window.location.hostname;
+export const SERVER_URL = `http://${currentHost}:3001`;
+const API_URL = `${SERVER_URL}/api`;
+export const BASE_URL = SERVER_URL; // Alias para compatibilidad
 
 export const api = axios.create({
     baseURL: API_URL,

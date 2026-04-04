@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
+import { api, SERVER_URL } from '../../services/api';
 import { useLocation } from 'react-router-dom';
 import { ProductCard } from '../../components/client/ProductCard';
 import { FaSortAmountDown, FaTimes, FaFilter, FaChevronLeft, FaChevronRight, FaCartPlus, FaInfoCircle, FaExchangeAlt } from 'react-icons/fa'; // AÑADIDO FaExchangeAlt
@@ -221,7 +221,11 @@ export const CatalogPage = ({ initialSearch = '', initialCategory = 'ALL', onPro
                         <button onClick={() => setQuickViewProduct(null)} className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-red-500 text-white p-2 rounded-full transition-colors"><FaTimes /></button>
 
                         <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-800" onClick={e => e.stopPropagation()}>
-                            <img src={quickViewProduct.image_url} alt={quickViewProduct.name} className="w-full h-full object-cover" />
+                            <img 
+                                src={quickViewProduct.image_url ? (quickViewProduct.image_url.startsWith('http') ? quickViewProduct.image_url : `${SERVER_URL}${quickViewProduct.image_url}`) : 'https://via.placeholder.com/400'} 
+                                alt={quickViewProduct.name} 
+                                className="w-full h-full object-cover" 
+                            />
                         </div>
 
                         <div className="p-8 md:w-1/2 flex flex-col relative" onClick={e => e.stopPropagation()}>

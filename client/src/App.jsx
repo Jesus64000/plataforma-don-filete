@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getProducts, getCategories, api } from './services/api';
+import { getProducts, getCategories, SERVER_URL, BASE_URL } from './services/api';
 import { ProductCard } from './components/client/ProductCard';
 // Importamos íconos necesarios (ACTUALIZADO - Removed problematic icons)
 import { 
@@ -67,7 +67,7 @@ const HeroSection = ({ onCtaClick, config }) => {
         <section className='relative h-[600px] flex items-center justify-start pt-20'>
             <div className='absolute inset-0 bg-gradient-to-r from-brand-brown-dark via-brand-brown-dark/80 to-transparent z-10'></div>
             <img 
-                src={config?.hero_image_url || 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop'} 
+                src={config?.hero_image_url ? (config.hero_image_url.startsWith('http') ? config.hero_image_url : `${SERVER_URL}${config.hero_image_url}`) : 'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?q=80&w=2069&auto=format&fit=crop'} 
                 alt='Carne a la parrilla'
                 className='absolute inset-0 w-full h-full object-cover opacity-90'
             />
@@ -359,6 +359,13 @@ const MainContent = () => {
         if (page === 'success') setLastOrder(data);
         if (page === 'catalog') setTargetCategory(data ? Number(data) : 0); // Establecer categoría
         
+        // Bloquear Checkout si no hay usuario
+        if (page === 'checkout' && !currentUser) {
+            setView('login');
+            window.scrollTo(0, 0);
+            return;
+        }
+
         setView(page);
         window.scrollTo(0, 0);
     };
@@ -632,7 +639,7 @@ const MainContent = () => {
                         
                         {/* Fondo: Imagen o Color Solido si no hay imagen */}
                         {storeConfig?.promo_image_url ? (
-                            <img src={storeConfig.promo_image_url} alt="Promo" className="absolute inset-0 w-full h-full object-cover brightness-50" />
+                            <img src={storeConfig.promo_image_url.startsWith('http') ? storeConfig.promo_image_url : `${SERVER_URL}${storeConfig.promo_image_url}`} alt="Promo" className="absolute inset-0 w-full h-full object-cover brightness-50" />
                         ) : (
                             <div className="absolute inset-0 bg-gradient-to-r from-brand-orange to-red-900"></div>
                         )}
@@ -669,7 +676,7 @@ const MainContent = () => {
                             <button onClick={() => setQuickViewProduct(null)} className="absolute top-4 right-4 z-10 bg-black/50 hover:bg-red-500 text-white p-2 rounded-full transition-colors"><FaTimes /></button>
 
                             <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-800" onClick={e => e.stopPropagation()}>
-                                <img src={quickViewProduct.image_url} alt={quickViewProduct.name} className="w-full h-full object-cover" />
+                                <img src={quickViewProduct.image_url ? (quickViewProduct.image_url.startsWith('http') ? quickViewProduct.image_url : `${SERVER_URL}${quickViewProduct.image_url}`) : ''} alt={quickViewProduct.name} className="w-full h-full object-cover" />
                             </div>
 
                             <div className="p-8 md:w-1/2 flex flex-col relative" onClick={e => e.stopPropagation()}>
