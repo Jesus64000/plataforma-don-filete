@@ -15,10 +15,15 @@ export const OrderSuccessPage = ({ onBackHome, lastOrder, config }) => {
     );
 
     const handleRetryWhatsApp = () => {
+        if (lastOrder?.waUrl) {
+            window.location.href = lastOrder.waUrl;
+            return;
+        }
+
         const phone = config?.whatsapp_number || "584121673807";
         const message = `Hola Don Filete! 🥩\nRetomo mi pedido: ${lastOrder.name}\nTotal: $${lastOrder.total}`;
         const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-        window.open(url, '_blank');
+        window.location.href = url;
     };
 
     // Construir URL del Logo Dinámico

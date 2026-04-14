@@ -106,12 +106,28 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
             const waNumber = config?.whatsapp_number || '584121673807';
             const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
             
-            // 5. EJECUTAR (Pequeño delay para UX)
-            setTimeout(() => {
-                window.open(waUrl, '_blank'); // Abrir WhatsApp
-                clearCart(); // Limpiar carrito
-                onSuccess({ name: formData.name, total: cartTotal.toFixed(2), totalBs, orderCode }); // Ir a pantalla Gracias
-            }, 1000);
+            // 5. Guardar estado pendiente para mostrar "pedido recibido" al volver de WhatsApp
+            const orderData = {
+                name: formData.name,
+                total: cartTotal.toFixed(2),
+                totalBs,
+                orderCode,
+                waUrl,
+            };
+
+            try {
+                sessionStorage.setItem('don_filete_last_order', JSON.stringify(orderData));
+                sessionStorage.setItem('don_filete_order_pending_success', '1');
+            } catch {
+                // Si falla storage, usamos el flujo anterior como respaldo
+                onSuccess(orderData);
+            }
+
+            clearCart();
+            window.location.assign(waUrl);
+
+            setLoading(false);
+            return;
 
         } catch (error) {
             console.error("Error al guardar pedido:", error);

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { api, SERVER_URL } from '../../services/api';
+import { api } from '../../services/api';
 import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, FaThLarge, FaFilter, FaArrowLeft, FaChevronDown, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { usePagination } from '../../hooks/usePagination';
 import { useCurrency } from '../../context/CurrencyContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const AdminProducts = ({ onBack, user }) => {
     const { formatPrice } = useCurrency();
@@ -80,7 +81,7 @@ export const AdminProducts = ({ onBack, user }) => {
                 is_featured: product.is_featured ? 1 : 0,
                 is_active: product.is_active !== undefined ? product.is_active : 1
             });
-            setPreviewUrl(product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : null);
+            setPreviewUrl(resolveImageUrl(product.image_url));
         } else {
             // NUEVO PRODUCTO
             setIsEditing(false);
@@ -248,7 +249,7 @@ export const AdminProducts = ({ onBack, user }) => {
                                 <tr key={product.id} className="hover:bg-brand-brown-light/5 group transition-colors">
                                     <td className="px-6 py-4 flex items-center gap-4">
                                         <div className="w-12 h-12 rounded-lg bg-brand-brown-dark overflow-hidden relative border border-brand-brown-light/20">
-                                            <img src={(product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : null)} className="w-full h-full object-cover" />
+                                            <img src={resolveImageUrl(product.image_url) || ''} alt={product.name} className="w-full h-full object-cover" />
                                         </div>
                                         <div>
                                              <div className="font-bold flex items-center gap-2">
@@ -297,7 +298,7 @@ export const AdminProducts = ({ onBack, user }) => {
                     {currentProducts.map(product => (
                         <div key={product.id} className="bg-brand-brown rounded-2xl border border-brand-brown-light/20 overflow-hidden group hover:border-brand-orange/50 transition-all hover:-translate-y-1 hover:shadow-2xl relative">
                             <div className="aspect-square relative">
-                                <img src={(product.image_url ? (product.image_url.startsWith('http') ? product.image_url : `${SERVER_URL}${product.image_url}`) : null)} className="w-full h-full object-cover" />
+                                <img src={resolveImageUrl(product.image_url) || ''} alt={product.name} className="w-full h-full object-cover" />
                                 {isFullAdmin && (
                                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 backdrop-blur-sm">
                                         <button onClick={() => openModal(product)} className="bg-white text-brand-brown p-2 rounded-full hover:scale-110 transition-transform"><FaEdit /></button>
@@ -355,7 +356,7 @@ export const AdminProducts = ({ onBack, user }) => {
                             <div className="border-2 border-dashed border-brand-brown-light/30 rounded-xl p-4 text-center hover:border-brand-orange transition-colors cursor-pointer relative bg-brand-brown-dark/30">
                                 <input type="file" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" accept="image/*" />
                                 {previewUrl ? (
-                                    <img src={(previewUrl.startsWith('data:') || previewUrl.startsWith('http') ? previewUrl : `${SERVER_URL}${previewUrl}`)} className="h-32 mx-auto rounded-lg object-cover" />
+                                    <img src={resolveImageUrl(previewUrl) || ''} alt="Vista previa del producto" className="h-32 mx-auto rounded-lg object-cover" />
                                 ) : (
                                     <div className="text-brand-gray py-4">
                                         <FaCamera className="mx-auto text-2xl mb-2" />

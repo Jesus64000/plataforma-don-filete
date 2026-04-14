@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { api, BASE_URL } from '../../services/api';
+import { api } from '../../services/api';
 import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock, FaMoneyBillWave, FaSync } from 'react-icons/fa';
 import { SketchPicker } from 'react-color';
 import { useConfig } from '../../context/ConfigContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 // Reusable Style Control Component
 const StyleControls = ({ label, sizeKey, colorKey, config, setConfig }) => {
@@ -232,9 +233,9 @@ export const AdminSettings = () => {
                 bcv_rate: data.bcv_rate || '',
                 bcv_last_update: data.bcv_last_update || ''
             }); 
-            setHeroPreview(data.hero_image_url ? (data.hero_image_url.startsWith('/') ? `${BASE_URL}${data.hero_image_url}` : data.hero_image_url) : null);
-            setPromoPreview(data.promo_image_url ? (data.promo_image_url.startsWith('/') ? `${BASE_URL}${data.promo_image_url}` : data.promo_image_url) : null);
-            setLogoPreview(data.logo_url ? (data.logo_url.startsWith('/') ? `${BASE_URL}${data.logo_url}` : data.logo_url) : null);
+            setHeroPreview(resolveImageUrl(data.hero_image_url));
+            setPromoPreview(resolveImageUrl(data.promo_image_url));
+            setLogoPreview(resolveImageUrl(data.logo_url));
         });
         
         api.get('/categories').then(res => setCategories(res.data));
@@ -247,9 +248,9 @@ export const AdminSettings = () => {
         try {
             const res = await api.post('/config/reset');
             setConfig(res.data.config);
-            setLogoPreview(res.data.config.logo_url);
-            setHeroPreview(res.data.config.hero_image_url);
-            setPromoPreview(res.data.config.promo_image_url);
+            setLogoPreview(resolveImageUrl(res.data.config.logo_url));
+            setHeroPreview(resolveImageUrl(res.data.config.hero_image_url));
+            setPromoPreview(resolveImageUrl(res.data.config.promo_image_url));
             alert(res.data.message);
             refreshConfig();
         } catch (error) {
@@ -308,10 +309,16 @@ export const AdminSettings = () => {
         if (logoFile) formData.append('logo', logoFile);
 
         try {
-            await api.put('/config', formData, { headers: { 'Content-Type': 'multipart/form-data' }});
+            const res = await api.put('/config', formData, { headers: { 'Content-Type': 'multipart/form-data' }});
+            if (res?.data?.config) {
+                const updated = res.data.config;
+                setConfig(prev => ({ ...prev, ...updated }));
+                setHeroPreview(resolveImageUrl(updated.hero_image_url));
+                setPromoPreview(resolveImageUrl(updated.promo_image_url));
+                setLogoPreview(resolveImageUrl(updated.logo_url));
+            }
             alert("¡Configuración guardada y actualizada correctamente!");
             refreshConfig();
-            window.location.reload(); // Recargar para ver cambios globales (logo, etc)
         } catch (error) {
             console.error(error);
             alert("Error al guardar: " + (error.response?.data?.error || error.message));

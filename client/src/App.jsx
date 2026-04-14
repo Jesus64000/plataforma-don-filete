@@ -308,6 +308,68 @@ const MainContent = () => {
     const [quickViewProduct, setQuickViewProduct] = useState(null); // Estado para modal de vista rápida
     const { addToCart } = useCart();
 
+    const saveLastOrderToSession = (orderData) => {
+        try {
+            sessionStorage.setItem('don_filete_last_order', JSON.stringify(orderData));
+        } catch (e) {
+            console.warn('No se pudo guardar el ultimo pedido en sessionStorage');
+        }
+    };
+
+    const getLastOrderFromSession = () => {
+        try {
+            return sessionStorage.getItem('don_filete_last_order');
+        } catch (e) {
+            return null;
+        }
+    };
+
+    const clearLastOrderFromSession = () => {
+        try {
+            sessionStorage.removeItem('don_filete_last_order');
+        } catch (e) {
+            // ignore
+        }
+    };
+
+    const getPendingSuccessFlag = () => {
+        try {
+            return sessionStorage.getItem('don_filete_order_pending_success') === '1';
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const clearPendingSuccessFlag = () => {
+        try {
+            sessionStorage.removeItem('don_filete_order_pending_success');
+        } catch (e) {
+            // ignore
+        }
+    };
+
+    const recoverPendingOrderSuccess = () => {
+        if (!getPendingSuccessFlag()) return;
+
+        const savedLastOrder = getLastOrderFromSession();
+        if (!savedLastOrder) {
+            clearPendingSuccessFlag();
+            return;
+        }
+
+        try {
+            const parsedOrder = JSON.parse(savedLastOrder);
+            if (parsedOrder && parsedOrder.orderCode) {
+                setLastOrder(parsedOrder);
+                setView('success');
+            }
+        } catch (e) {
+            clearLastOrderFromSession();
+        } finally {
+            clearPendingSuccessFlag();
+        }
+    };
+
     // Verificar sesión al inicio
     useEffect(() => {
         // Cargar productos y categorías
@@ -334,6 +396,26 @@ const MainContent = () => {
         
         const savedUser = localStorage.getItem('don_filete_user');
         if (savedUser) setCurrentUser(JSON.parse(savedUser));
+
+        recoverPendingOrderSuccess();
+    }, []);
+
+    useEffect(() => {
+        const handleVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                recoverPendingOrderSuccess();
+            }
+        };
+
+        window.addEventListener('pageshow', recoverPendingOrderSuccess);
+        window.addEventListener('focus', recoverPendingOrderSuccess);
+        document.addEventListener('visibilitychange', handleVisibility);
+
+        return () => {
+            window.removeEventListener('pageshow', recoverPendingOrderSuccess);
+            window.removeEventListener('focus', recoverPendingOrderSuccess);
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
     }, []);
 
     const handleLoginSuccess = (user) => {
@@ -356,7 +438,16 @@ const MainContent = () => {
     // Navegación Auxiliar
     const navigateTo = (page, data = null) => {
         if (page === 'product-detail') setSelectedProduct(data);
-        if (page === 'success') setLastOrder(data);
+        if (page === 'success') {
+            setLastOrder(data);
+            if (data) {
+                saveLastOrderToSession(data);
+            }
+            clearPendingSuccessFlag();
+        } else {
+            clearLastOrderFromSession();
+            clearPendingSuccessFlag();
+        }
         if (page === 'catalog') setTargetCategory(data ? Number(data) : 0); // Establecer categoría
         
         // Bloquear Checkout si no hay usuario

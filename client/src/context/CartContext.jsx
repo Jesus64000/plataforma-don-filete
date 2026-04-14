@@ -8,7 +8,16 @@ export const CartProvider = ({ children }) => {
     // 1. Cargar carrito del LocalStorage al iniciar (para no perder datos si recarga)
     const [cartItems, setCartItems] = useState(() => {
         const savedCart = localStorage.getItem('don_filete_cart');
-        return savedCart ? JSON.parse(savedCart) : [];
+        if (!savedCart) return [];
+
+        try {
+            const parsed = JSON.parse(savedCart);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            console.warn('Carrito invalido en localStorage, se reinicia.');
+            localStorage.removeItem('don_filete_cart');
+            return [];
+        }
     });
 
     const [isCartOpen, setIsCartOpen] = useState(false);
@@ -56,7 +65,10 @@ export const CartProvider = ({ children }) => {
     };
 
     // 6. Función: Limpiar Carrito
-    const clearCart = () => setCartItems([]);
+    const clearCart = () => {
+        setCartItems([]);
+        localStorage.removeItem('don_filete_cart');
+    };
 
     // Cálculos automáticos
     const totalItems = cartItems.length;
