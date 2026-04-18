@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 
 exports.getAllUsers = async (req, res) => {
     try {
-        const [rows] = await pool.query('SELECT id, full_name, email, role, created_at, identification_id, phone FROM users WHERE role = "CUSTOMER" ORDER BY created_at DESC');
+        const [rows] = await pool.query('SELECT id, full_name, email, role, created_at, identification_id, phone, profile_image_url FROM users WHERE role = "CUSTOMER" ORDER BY created_at DESC');
         res.json(rows);
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -16,7 +16,7 @@ exports.getUserDetails = async (req, res) => {
     try {
         // 1. Datos del usuario
         const [users] = await pool.query(
-            'SELECT id, full_name, email, phone, identification_id as ci, address, role, created_at FROM users WHERE id = ?', 
+            'SELECT id, full_name, email, phone, identification_id as ci, address, role, created_at, profile_image_url FROM users WHERE id = ?', 
             [id]
         );
         
@@ -42,7 +42,7 @@ exports.getUserDetails = async (req, res) => {
 exports.getEmployees = async (req, res) => {
     try {
         const [rows] = await pool.query(
-            "SELECT id, full_name, email, role, created_at FROM users WHERE role IN ('ADMIN', 'EMPLOYEE') ORDER BY created_at DESC"
+            "SELECT id, full_name, email, role, created_at, profile_image_url FROM users WHERE role IN ('ADMIN', 'EMPLOYEE') ORDER BY created_at DESC"
         );
         res.json(rows);
     } catch (error) {
@@ -125,7 +125,7 @@ exports.getMyProfile = async (req, res) => {
     try {
         // Seleccionamos tus columnas exactas
         const [rows] = await pool.query(
-            'SELECT id, full_name, email, phone, identification_id, address, role FROM users WHERE id = ?', 
+            'SELECT id, full_name, email, phone, identification_id, address, role, profile_image_url, created_at FROM users WHERE id = ?', 
             [req.user.id]
         );
         
@@ -142,7 +142,9 @@ exports.getMyProfile = async (req, res) => {
             phone: user.phone,
             ci: user.identification_id, // <--- AQUÍ ESTÁ EL MAPEO
             address: user.address,
-            role: user.role
+            role: user.role,
+            profile_image_url: user.profile_image_url,
+            created_at: user.created_at
         });
 
     } catch (error) {
@@ -178,3 +180,34 @@ exports.updateProfile = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
+
+// SUBIR IMAGEN DE PERFIL
+exports.uploadProfileImage = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'No se subió ninguna imagen' });
+        }
+
+        const imageUrl = `/uploads/${req.file.filename}`;
+        
+        // Opcional: Borrar la imagen anterior del servidor
+        const [rows] = await pool.query('SELECT profile_image_url FROM users WHERE id = ?', [req.user.id]);
+        if (rows.length > 0 && rows[0].profile_image_url) {
+            const fs = require('fs');
+            const path = require('path');
+            const oldFileName = rows[0].profile_image_url.split('/').pop();
+            const oldPath = path.join(__dirname, '../uploads', oldFileName);
+            if (fs.existsSync(oldPath)) {
+                fs.unlinkSync(oldPath);
+            }
+        }
+
+        await pool.query('UPDATE users SET profile_image_url = ? WHERE id = ?', [imageUrl, req.user.id]);
+
+        res.json({ message: 'Imagen de perfil actualizada', profile_image_url: imageUrl });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: error.message });
+    }
+};
+

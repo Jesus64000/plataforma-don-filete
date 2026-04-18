@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog, FaUserTie, FaBars, FaTimes } from 'react-icons/fa';
+import { FaChartLine, FaBoxOpen, FaClipboardList, FaUsers, FaSignOutAlt, FaEye, FaTag, FaCog, FaUserTie, FaBars, FaTimes, FaUserCircle } from 'react-icons/fa';
 import { api, BASE_URL } from '../../services/api';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useConfig } from '../../context/ConfigContext';
 import logo from '../../assets/LOGO_DON_FILETE.png';
@@ -9,8 +10,9 @@ const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, s
     <>
         <div className="p-8 border-b border-brand-brown-light/20 flex flex-col items-center gap-4">
             <img 
-                src={dynamicLogoUrl ? (dynamicLogoUrl.startsWith('/') ? `${BASE_URL}${dynamicLogoUrl}` : dynamicLogoUrl) : logo} 
+                src={dynamicLogoUrl ? resolveImageUrl(dynamicLogoUrl) : logo} 
                 alt="Don Filete" 
+
                 className="h-20 w-auto object-contain hover:scale-105 transition-transform duration-500 drop-shadow-xl" 
             />
             <span className="text-[10px] text-brand-orange font-bold uppercase tracking-[0.3em] bg-brand-orange/10 px-3 py-1 rounded-full border border-brand-orange/20 shadow-sm shadow-orange-500/10">
@@ -71,6 +73,14 @@ const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, s
                     />
                 </>
             )}
+
+            <p className="px-4 text-xs font-bold text-brand-gray uppercase tracking-wider mb-2 mt-4">Personal</p>
+            <NavItem 
+                active={activeTab === 'profile'} 
+                onClick={() => { onNavigate('profile'); setIsMobileMenuOpen(false); }} 
+                icon={<FaUserCircle />} 
+                label="Mi Perfil" 
+            />
         </nav>
 
         <div className="p-4 border-t border-brand-brown-light/20 bg-black/20">
@@ -165,8 +175,12 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                             <span className="hidden sm:inline">Ver Tienda</span>
                         </button>
 
-                        <div className="w-10 h-10 rounded-full bg-brand-orange flex items-center justify-center font-bold text-white border-2 border-brand-brown-dark shadow-lg ring-2 ring-brand-brown/50">
-                            {user?.name?.charAt(0)}
+                        <div className="w-10 h-10 rounded-full bg-brand-orange flex items-center justify-center font-bold text-white border-2 border-brand-brown-dark shadow-lg ring-2 ring-brand-brown/50 overflow-hidden">
+                            {user?.profile_image_url ? (
+                                <img src={resolveImageUrl(user.profile_image_url)} alt="Avatar" className="w-full h-full object-cover" />
+                            ) : (
+                                <span>{user?.name?.charAt(0)}</span>
+                            )}
                         </div>
                     </div>
                 </header>

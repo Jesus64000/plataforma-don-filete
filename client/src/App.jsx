@@ -490,7 +490,10 @@ const MainContent = () => {
         />;
     } else if (view === 'register') {
         currentView = <RegisterPage 
-            onRegisterSuccess={() => setView('login')}
+            onRegisterAndLoginSuccess={(user) => {
+                setCurrentUser(user);
+                setView('profile');
+            }}
             onLoginClick={() => setView('login')}
             onBack={() => setView('home')} 
         />;
@@ -510,6 +513,7 @@ const MainContent = () => {
                     else if(page === 'customers') setView('admin-customers');
                     else if(page === 'employees') setView('admin-employees');
                     else if(page === 'settings') setView('admin-settings');
+                    else if(page === 'profile') setView('admin-profile');
                     else if(page === 'dashboard') setView('admin-dashboard');
                     else setView(page);
                 }}
@@ -525,6 +529,7 @@ const MainContent = () => {
                         else if(page === 'customers') setView('admin-customers');
                         else if(page === 'employees') setView('admin-employees');
                         else if(page === 'settings') setView('admin-settings');
+                        else if(page === 'profile') setView('admin-profile');
                         else if(page === 'dashboard') setView('admin-dashboard');
                         else console.log("Navegación pendiente:", page);
                     }} 
@@ -653,10 +658,34 @@ const MainContent = () => {
                    else if(page === 'orders') setView('admin-orders');
                    else if(page === 'customers') setView('admin-customers');
                    else if(page === 'settings') setView('admin-settings'); // Quedarse aquí
+                   else if(page === 'profile') setView('admin-profile'); 
                    else setView(page);
                }}
            >
                <AdminSettings /> 
+           </AdminLayout>
+       );
+
+    } else if (view === 'admin-profile') {
+        currentView = (
+            <AdminLayout 
+               user={currentUser} 
+               activeTab="profile"
+               onGoToClientView={() => setView('home')} 
+               onLogout={handleLogout}
+               onNavigate={(page) => {
+                   if(page === 'dashboard') setView('admin-dashboard');
+                   else if(page === 'products') setView('admin-products');
+                   else if(page === 'categories') setView('admin-categories');
+                   else if(page === 'orders') setView('admin-orders');
+                   else if(page === 'customers') setView('admin-customers');
+                   else if(page === 'employees') setView('admin-employees');
+                   else if(page === 'settings') setView('admin-settings');
+                   else if(page === 'profile') setView('admin-profile'); // Quedarse aquí
+                   else setView(page);
+               }}
+           >
+               <UserProfilePage user={currentUser} onLogout={handleLogout} onBack={() => setView('admin-dashboard')} isAdminSection={true} /> 
            </AdminLayout>
        );
 

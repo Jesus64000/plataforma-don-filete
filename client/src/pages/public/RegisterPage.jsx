@@ -3,17 +3,24 @@ import { api } from '../../services/api';
 import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
 import logo from '../../assets/LOGO_DON_FILETE.png';
 
-export const RegisterPage = ({ onRegisterSuccess, onLoginClick, onBack }) => {
+export const RegisterPage = ({ onRegisterAndLoginSuccess, onLoginClick, onBack }) => {
     const [formData, setFormData] = useState({ full_name: '', email: '', password: '' });
     const [error, setError] = useState('');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            // Por defecto, el backend asigna rol 'CUSTOMER'
-            await api.post('/auth/register', formData);
-            alert("¡Cuenta creada! Ahora inicia sesión.");
-            onRegisterSuccess(); // Volver al login
+            // Por defecto, el backend asigna rol 'CUSTOMER' y ahora devuelve el token
+            const response = await api.post('/auth/register', formData);
+            
+            const { token, user } = response.data;
+            
+            // Auto Login Instantáneo
+            localStorage.setItem('don_filete_token', token);
+            localStorage.setItem('don_filete_user', JSON.stringify(user));
+
+            onRegisterAndLoginSuccess(user); 
+
         } catch (err) {
             setError(err.response?.data?.message || 'Error al registrarse');
         }

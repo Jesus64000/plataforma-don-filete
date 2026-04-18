@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { BASE_URL } from '../../services/api';
 import { useCart } from '../../context/CartContext';
-import { useCurrency } from '../../context/CurrencyContext'; // Añadido
+import { useCurrency } from '../../context/CurrencyContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import { FaShoppingCart, FaBars, FaTimes, FaUserCircle, FaSearch } from 'react-icons/fa';
 
 export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch }) => {
+
     const { totalItems, setIsCartOpen } = useCart();
     const { currency, setCurrency, bcvRate } = useCurrency(); // Extraer variables del context
     const [isMenuOpen, setIsMenuOpen] = useState(false); // Estado para menú móvil
@@ -37,8 +38,9 @@ export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch 
                 {/* 1. LOGO */}
                 <button onClick={() => handleNav('home')} className="flex items-center space-x-3 rtl:space-x-reverse flex-shrink-0 hover:scale-105 transition-transform">
                     {config?.logo_url ? (
-                        <img src={config.logo_url.startsWith('/') ? `${BASE_URL}${config.logo_url}` : config.logo_url} className="h-10 object-contain" alt="Logo" />
+                        <img src={resolveImageUrl(config.logo_url)} className="h-10 object-contain" alt="Logo" />
                     ) : (
+
                         <span className="self-center text-2xl font-display font-bold whitespace-nowrap text-brand-orange drop-shadow-md">
                             DON FILETE
                         </span>
@@ -95,13 +97,18 @@ export const Navbar = ({ config, onNavigate, onUserClick, currentUser, onSearch 
 
                     {/* Usuario (Desktop) */}
                     <button onClick={onUserClick} className="hidden md:flex items-center gap-2 bg-brand-brown hover:bg-brand-orange text-white font-bold py-2 px-4 rounded-full border border-brand-brown-light/30 transition-all text-sm shadow-md hover:shadow-orange-500/20 group">
-                        <FaUserCircle size={18} className="group-hover:scale-110 transition-transform" />
+                        {currentUser?.profile_image_url ? (
+                            <img src={resolveImageUrl(currentUser.profile_image_url)} className="w-6 h-6 rounded-full object-cover border border-white/20" alt="Avatar" />
+                        ) : (
+                            <FaUserCircle size={18} className="group-hover:scale-110 transition-transform" />
+                        )}
                         <span className="max-w-[100px] truncate">
                             {currentUser 
                                 ? (currentUser.name || currentUser.full_name || 'Usuario').split(' ')[0] 
                                 : 'Ingresar'}
                         </span>
                     </button>
+
 
                     {/* Botón Hamburguesa (Móvil) */}
                     <button 

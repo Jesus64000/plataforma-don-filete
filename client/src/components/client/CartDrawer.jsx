@@ -52,11 +52,12 @@ export const CartDrawer = ({ onCheckout }) => {
                                     {/* Controles (+ -) */}
                                     <div className='flex items-center gap-3 mt-2'>
                                         <button onClick={() => updateQuantity(item.id, -0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>-</button>
-                                        <span className='text-white font-bold min-w-[50px] text-center bg-brand-brown-dark rounded py-1 border border-brand-brown-light/20'>
-                                            {item.quantity} {item.unit_type === 'KG' ? 'kg' : 'un.'}
+                                        <span className='text-white font-bold min-w-[80px] px-2 text-center bg-brand-brown-dark rounded py-1 border border-brand-brown-light/20 text-sm'>
+                                            {item.quantity} {item.unit_type === 'KG' ? 'kg' : item.unit_type === 'BULTO' ? 'bulto' : 'unidad'}
                                         </span>
                                         <button onClick={() => updateQuantity(item.id, 0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>+</button>
                                     </div>
+
                                 </div>
 
                                 {/* Eliminar */}

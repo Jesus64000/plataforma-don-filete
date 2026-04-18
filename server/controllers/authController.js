@@ -22,12 +22,31 @@ exports.register = async (req, res) => {
         const hash = await bcrypt.hash(password, salt);
 
         // Guardar en BD
-        await pool.query(
+        const [result] = await pool.query(
             'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)',
             [full_name, email, hash, role || 'CUSTOMER']
         );
 
-        res.status(201).json({ message: 'Usuario creado exitosamente 🚀' });
+        const newUserId = result.insertId;
+        const assignedRole = role || 'CUSTOMER';
+
+        // Crear Token (Auto-Login instantáneo)
+        const token = jwt.sign(
+            { id: newUserId, role: assignedRole, name: full_name },
+            SECRET_KEY,
+            { expiresIn: '8h' }
+        );
+
+        res.status(201).json({ 
+            message: 'Usuario creado exitosamente 🚀',
+            token,
+            user: {
+                id: newUserId,
+                name: full_name,
+                email: email,
+                role: assignedRole
+            }
+        });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

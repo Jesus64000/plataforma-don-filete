@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { FaUser, FaEnvelope, FaHistory, FaChevronLeft, FaChevronRight, FaPhone, FaIdCard, FaSearch, FaTimes, FaMapMarkerAlt, FaShoppingBag, FaMoneyBillWave, FaCalendarAlt } from 'react-icons/fa';
 import { usePagination } from '../../hooks/usePagination';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const AdminCustomers = () => {
     const [customers, setCustomers] = useState([]);
@@ -68,8 +69,12 @@ export const AdminCustomers = () => {
                 {currentCustomers.map(user => (
                     <div key={user.id} className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-lg hover:border-brand-orange/50 transition-all group">
                         <div className="flex items-center gap-4 mb-4">
-                            <div className="w-12 h-12 rounded-full bg-brand-brown-dark flex items-center justify-center text-brand-orange border border-brand-brown-light/30 group-hover:bg-brand-orange group-hover:text-white transition-colors">
-                                <FaUser size={20} />
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-brand-brown-dark flex items-center justify-center text-brand-orange border border-brand-brown-light/30 group-hover:border-brand-orange transition-colors">
+                                {user.profile_image_url ? (
+                                    <img src={resolveImageUrl(user.profile_image_url)} alt={user.full_name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <FaUser size={20} className="group-hover:text-white transition-colors" />
+                                )}
                             </div>
                             <div>
                                 <h3 className="font-bold text-white leading-tight line-clamp-1" title={user.full_name}>{user.full_name}</h3>
@@ -153,8 +158,17 @@ export const AdminCustomers = () => {
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
                                 {/* Columna Izquierda: Datos Personales */}
                                 <div className="space-y-6 md:col-span-1">
-                                    <div className="bg-brand-brown-dark/30 p-4 rounded-xl border border-brand-brown-light/10">
-                                        <h3 className="text-brand-orange font-bold uppercase text-xs tracking-widest mb-4">Datos Personales</h3>
+                                    <div className="bg-brand-brown-dark/30 p-4 rounded-xl border border-brand-brown-light/10 relative">
+                                        <div className="flex flex-col items-center mb-6">
+                                            <div className="w-24 h-24 rounded-full overflow-hidden bg-brand-brown-dark border-4 border-brand-brown shadow-xl flex items-center justify-center text-brand-orange mb-3">
+                                                {selectedUser.profile_image_url ? (
+                                                    <img src={resolveImageUrl(selectedUser.profile_image_url)} alt="Avatar" className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <FaUser size={40} />
+                                                )}
+                                            </div>
+                                            <h3 className="text-brand-orange font-bold uppercase text-xs tracking-widest">Datos Personales</h3>
+                                        </div>
                                         <div className="space-y-4">
                                             <div>
                                                 <label className="text-xs text-brand-gray block">Nombre Completo</label>

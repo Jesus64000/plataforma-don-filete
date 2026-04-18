@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { api, SERVER_URL, BASE_URL } from '../../services/api';
+import { api, BASE_URL } from '../../services/api';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import { usePagination } from '../../hooks/usePagination';
 import { useConfig } from '../../context/ConfigContext';
 import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard, FaHistory, FaCircle, FaChevronLeft, FaChevronRight, FaTimesCircle, FaEnvelope } from 'react-icons/fa';
+import Swal from 'sweetalert2';
 
 // Subcomponente: Cambiar Password
-const ChangePasswordForm = ({ userId }) => {
+const ChangePasswordForm = () => {
     const [passData, setPassData] = useState({ current: '', new: '', confirm: '' });
     const [loading, setLoading] = useState(false);
 
@@ -59,7 +61,7 @@ const ChangePasswordForm = ({ userId }) => {
     );
 };
 
-export const UserProfilePage = ({ user, onLogout, onBack }) => {
+export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false }) => {
     const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'data'
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -68,13 +70,14 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
     const { config } = useConfig();
     
     // Configuración de Paginación (5 items por página)
-    const { currentData, next, prev, currentPage, maxPage, jump } = usePagination(orders, 5);
+    const { currentData, next, prev, currentPage, maxPage } = usePagination(orders, 5);
     const currentOrders = currentData();
 
     // Estado para datos de usuario
     const [formData, setFormData] = useState({
-        full_name: '', ci: '', phone: '', address: ''
+        full_name: '', ci: '', phone: '', address: '', profile_image_url: null
     });
+
 
     useEffect(() => {
         // Cargar Datos del Perfil
@@ -85,10 +88,38 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                     full_name: res.data.full_name || '',
                     ci: res.data.ci || '',
                     phone: res.data.phone || '',
-                    address: res.data.address || ''
+                    address: res.data.address || '',
+                    profile_image_url: res.data.profile_image_url || null
                 });
             } catch (error) { console.error("Error cargando perfil", error); }
         };
+
+        const checkIncompleteProfile = async () => {
+            try {
+                const res = await api.get('/users/profile');
+                if (!res.data.ci || !res.data.phone || !res.data.address) {
+                    setActiveTab('data');
+                    if (res.data.created_at) {
+                        const createdAt = new Date(res.data.created_at);
+                        const isNewUser = (new Date() - createdAt) < 60000;
+                        if (isNewUser) {
+                            setTimeout(() => {
+                                Swal.fire({
+                                    title: '¡Aviso Importante!',
+                                    text: 'Para poder realizar pedidos en el futuro o disfrutar de una experiencia completa, rellene sus datos personales, por favor.',
+                                    icon: 'info',
+                                    background: '#3a2d28',
+                                    color: '#fff',
+                                    confirmButtonColor: '#e0592a',
+                                    confirmButtonText: 'Entendido'
+                                });
+                            }, 500);
+                        }
+                    }
+                }
+            } catch(e) {}
+        };
+
 
         // Cargar Historial de Pedidos
         const fetchOrders = async () => {
@@ -100,7 +131,7 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
             finally { setLoading(false); }
         };
 
-        fetchProfile();
+        fetchProfile().then(checkIncompleteProfile);
         fetchOrders();
     }, []);
 
@@ -121,8 +152,45 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
         try {
             await api.put('/users/profile', formData);
             alert("Datos actualizados correctamente ✅");
-        } catch (error) { alert("Error al actualizar"); }
+        } catch (err) { 
+            console.error(err);
+            alert("Error al actualizar"); 
+        }
     };
+
+    // Subir Foto de Perfil
+    const fileInputRef = React.useRef(null);
+    const handleImageUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Validar límite (10MB)
+        if (file.size > 10 * 1024 * 1024) {
+            return alert("La imagen debe ser menor de 10MB");
+        }
+
+        const data = new FormData();
+        data.append('image', file);
+
+        try {
+            const res = await api.patch('/users/profile/image', data, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            const updatedImageUrl = res.data.profile_image_url;
+            setFormData(prev => ({...prev, profile_image_url: updatedImageUrl}));
+            
+            // Reflejar cambio en el usuario de la sesión global temporalmente
+            if(user) {
+                user.profile_image_url = updatedImageUrl;
+                localStorage.setItem('don_filete_user', JSON.stringify(user));
+                // Opcional: forzar propagación (el Navbar ya lo lee del `currentUser` y como es referencia obj mutado, deberia reflejarse o en proxima recarga).
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Error al subir la imagen de perfil.");
+        }
+    };
+
 
     // Helper de Colores para Estado
     const getStatusColor = (status) => {
@@ -136,24 +204,40 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
     };
 
     return (
-        <div className="min-h-screen bg-brand-brown-dark text-brand-white pt-24 pb-12 font-sans px-4">
-            <div className="container mx-auto max-w-4xl">
+        <div className={`${isAdminSection ? 'py-4 font-sans' : 'min-h-screen bg-brand-brown-dark text-brand-white pt-24 pb-12 font-sans px-4'}`}>
+            <div className={`container mx-auto ${isAdminSection ? 'max-w-full' : 'max-w-4xl'}`}>
                 
                 {/* Header del Perfil */}
                 <div className="bg-brand-brown rounded-3xl p-6 border border-brand-brown-light/20 flex flex-col md:flex-row justify-between items-center gap-6 mb-8 shadow-xl">
+
                     <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 bg-brand-orange rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-lg border-2 border-brand-brown-dark">
-                            {formData.full_name.charAt(0)}
+                        <div 
+                            className="w-16 h-16 bg-brand-orange rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-lg border-2 border-brand-brown-dark cursor-pointer overflow-hidden group relative"
+                            onClick={() => fileInputRef.current.click()}
+                        >
+                            {formData.profile_image_url ? (
+                                <img src={resolveImageUrl(formData.profile_image_url)} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
+                            ) : (
+                                <span className="group-hover:opacity-30 transition-opacity">{formData.full_name.charAt(0)}</span>
+                            )}
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+
+                                <span className="text-white text-xs text-center leading-tight">Cambiar<br/>Foto</span>
+                            </div>
                         </div>
+                        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
                         <div className="text-center md:text-left min-w-0 flex-1">
                             <h1 className="text-2xl font-bold font-display truncate" title={formData.full_name}>{formData.full_name}</h1>
                             <p className="text-brand-gray text-sm truncate" title={user.email}>{user.email}</p>
                         </div>
+
                     </div>
-                    <div className="flex gap-3 w-full md:w-auto">
-                        <button onClick={onBack} className="flex-1 md:flex-none px-4 py-2 rounded-xl border border-brand-brown-light/30 hover:border-brand-orange transition-colors text-sm font-bold">Volver</button>
-                        <button onClick={onLogout} className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-white transition-colors text-sm font-bold flex items-center justify-center gap-2"><FaSignOutAlt /> Salir</button>
-                    </div>
+                    {!isAdminSection && (
+                        <div className="flex gap-3 w-full md:w-auto mt-4 md:mt-0">
+                            <button onClick={onBack} className="flex-1 md:flex-none px-4 py-2 rounded-xl border border-brand-brown-light/30 hover:border-brand-orange transition-colors text-sm font-bold">Volver Tienda</button>
+                            <button onClick={onLogout} className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-white transition-colors text-sm font-bold flex items-center justify-center gap-2"><FaSignOutAlt /> Salir</button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Navegación Tabs */}
@@ -183,7 +267,7 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                                     {/* Logo Dinámico */}
                                     {config?.logo_url ? (
                                         <img 
-                                            src={config.logo_url.startsWith('/') ? `${SERVER_URL}${config.logo_url}` : config.logo_url} 
+                                            src={resolveImageUrl(config.logo_url)} 
                                             alt={config?.store_name} 
                                             className="w-20 h-20 object-contain drop-shadow-md mb-3"
                                         />
@@ -382,7 +466,7 @@ export const UserProfilePage = ({ user, onLogout, onBack }) => {
                             </button>
                         </form>                        
                         {/* SECCIÓN SEGURIDAD */}
-                        <ChangePasswordForm userId={user.id} />                    </div>
+                        <ChangePasswordForm />                    </div>
                 )}
             </div>
         </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { FaUserPlus, FaUserTie, FaEnvelope, FaTrash, FaEdit, FaSearch, FaTimes, FaSave, FaUserShield, FaUserCog } from 'react-icons/fa';
 import Swal from 'sweetalert2';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const AdminEmployees = () => {
     const [employees, setEmployees] = useState([]);
@@ -180,9 +181,13 @@ export const AdminEmployees = () => {
                 {filteredEmployees.map(emp => (
                     <div key={emp.id} className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 shadow-lg relative group">
                         <div className="flex justify-between items-start mb-4">
-                            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white text-xl
+                            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white text-xl overflow-hidden
                                 ${emp.role === 'ADMIN' ? 'bg-gradient-to-br from-purple-600 to-indigo-600 shadow-purple-500/20' : 'bg-gradient-to-br from-blue-600 to-cyan-600 shadow-blue-500/20'}`}>
-                                {emp.role === 'ADMIN' ? <FaUserShield /> : <FaUserCog />}
+                                {emp.profile_image_url ? (
+                                    <img src={resolveImageUrl(emp.profile_image_url)} alt={emp.full_name} className="w-full h-full object-cover" />
+                                ) : (
+                                    emp.role === 'ADMIN' ? <FaUserShield /> : <FaUserCog />
+                                )}
                             </div>
                             
                             <div className="bg-black/30 text-xs px-2 py-1 rounded-md font-mono text-brand-gray border border-white/5">

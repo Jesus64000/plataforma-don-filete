@@ -372,8 +372,10 @@ export const AdminProducts = ({ onBack, user }) => {
                                 <select name="unit_type" value={formData.unit_type} onChange={handleChange} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white outline-none focus:border-brand-orange">
                                     <option value="KG">Por Kilo (KG)</option>
                                     <option value="UNIT">Por Unidad</option>
+                                    <option value="BULTO">Por Bulto</option>
                                 </select>
                             </div>
+
 
                             {/* Selector de Categoría DINÁMICO */}
                             <div>
