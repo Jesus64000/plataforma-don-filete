@@ -112,6 +112,7 @@ export const AdminProducts = ({ onBack, user }) => {
         data.append('price', formData.price);
         data.append('category_id', formData.category_id);
         data.append('unit_type', formData.unit_type);
+        data.append('unit', formData.unit_type);
         
         // CORRECCIÓN DOCTOR: Asegurar que se envíe '1' o '0' como string, 
         // ya que FormData convierte todo a string

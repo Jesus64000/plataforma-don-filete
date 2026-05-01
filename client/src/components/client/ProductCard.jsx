@@ -3,6 +3,7 @@ import { useCart } from '../../context/CartContext';
 import { SERVER_URL } from '../../services/api';
 import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaCartPlus, FaBan, FaEye, FaStopwatch } from 'react-icons/fa';
+import { getUnitLabel } from '../../utils/unitQuantity';
 
 export const ProductCard = ({ product, onQuickView, onProductClick }) => { // onProductClick añadido
     const { addToCart } = useCart();
@@ -63,6 +64,7 @@ export const ProductCard = ({ product, onQuickView, onProductClick }) => { // on
             <div className="p-4 flex flex-col flex-1 cursor-pointer" onClick={() => onProductClick && onProductClick(product)}>
                 <h3 className="font-bold text-white text-lg leading-tight line-clamp-1 mb-1" title={product.name}>{product.name}</h3>
                 <p className="text-brand-gray text-xs line-clamp-2 mb-3">{product.description}</p>
+                <p className="text-[10px] uppercase tracking-wider text-brand-gray mb-2">Venta por {getUnitLabel(product.unit_type)}</p>
                 
                 <div className="mt-auto pt-3 border-t border-brand-brown-light/10 flex justify-between items-center" onClick={(e) => e.stopPropagation()}>{/* Evitar click al añadir al carrito */}
                     <div>

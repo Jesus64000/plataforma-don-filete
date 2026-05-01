@@ -40,6 +40,7 @@ import { AdminEmployees } from './pages/admin/AdminEmployees';
 import { AdminSettings } from './pages/admin/AdminSettings'; // Importar nueva pagina
 import logo from './assets/LOGO_DON_FILETE.png';
 import { Navbar } from './components/layout/Navbar';
+import { WhatsAppButton } from './components/common/WhatsAppButton';
 
 // --- COMPONENTES INTERNOS DE UI (Para ordenar el código) ---
 
@@ -874,6 +875,8 @@ const MainContent = () => {
             <CartDrawer 
                 onCheckout={() => navigateTo('checkout')} 
             />
+
+            {!isAdminView && <WhatsAppButton />}
 
             {currentView}
 

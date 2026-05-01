@@ -26,7 +26,8 @@ exports.getAllProducts = async (req, res) => {
 
 // 2. CREAR PRODUCTO (Con Imagen)
 exports.createProduct = async (req, res) => {
-    const { name, description, price, category_id, unit_type, is_featured, compare_price, is_active } = req.body;
+    const { name, description, price, category_id, is_featured, compare_price, is_active } = req.body;
+    const unit_type = String(req.body.unit_type || req.body.unit || 'KG').toUpperCase();
     const image_url = req.file ? `/uploads/${req.file.filename}` : null;
 
     try {
@@ -47,7 +48,8 @@ exports.createProduct = async (req, res) => {
 // 3. ACTUALIZAR PRODUCTO
 exports.updateProduct = async (req, res) => {
     const { id } = req.params;
-    const { name, description, price, category_id, unit_type, is_featured, compare_price, is_active } = req.body;
+    const { name, description, price, category_id, is_featured, compare_price, is_active } = req.body;
+    const unit_type = String(req.body.unit_type || req.body.unit || 'KG').toUpperCase();
     
     try {
         // Log para depuración

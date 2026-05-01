@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { clampQuantityByUnit, getUnitStep, normalizeUnitType } from '../utils/unitQuantity';
 
 const CartContext = createContext();
 
@@ -28,22 +29,31 @@ export const CartProvider = ({ children }) => {
     }, [cartItems]);
 
     // 3. Función: Agregar al Carrito
-    const addToCart = (product) => {
+    const addToCart = (product, quantity = 1) => {
         if (!product || !product.id) {
             console.error("Intento de agregar producto inválido al carrito", product);
             return;
         }
 
+        const unitType = normalizeUnitType(product.unit_type || product.unit);
+
         setCartItems(prev => {
             const existing = prev.find(item => item.id === product.id);
+            const normalizedQuantity = clampQuantityByUnit(quantity, unitType);
             if (existing) {
-                // Si ya existe, sumamos 1
+                // Si ya existe, sumamos la cantidad solicitada
                 return prev.map(item => 
-                    item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+                    item.id === product.id
+                        ? {
+                            ...item,
+                            unit_type: normalizeUnitType(item.unit_type || item.unit),
+                            quantity: clampQuantityByUnit(item.quantity + normalizedQuantity, item.unit_type || item.unit)
+                        }
+                        : item
                 );
             }
-            // Si es nuevo, lo agregamos con cantidad 1
-            return [...prev, { ...product, quantity: 1 }];
+            // Si es nuevo, lo agregamos con la cantidad solicitada
+            return [...prev, { ...product, unit_type: unitType, quantity: normalizedQuantity }];
         });
         setIsCartOpen(true); // Abrimos el drawer automáticamente
     };
@@ -52,8 +62,10 @@ export const CartProvider = ({ children }) => {
     const updateQuantity = (id, delta) => {
         setCartItems(prev => prev.map(item => {
             if (item.id === id) {
-                const newQty = Math.max(0.5, item.quantity + delta); // No bajar de 0.5
-                return { ...item, quantity: parseFloat(newQty.toFixed(2)) };
+                const unitType = normalizeUnitType(item.unit_type || item.unit);
+                const step = getUnitStep(unitType);
+                const nextQuantity = clampQuantityByUnit(item.quantity + (delta || step), unitType);
+                return { ...item, unit_type: unitType, quantity: nextQuantity };
             }
             return item;
         }));

@@ -3,6 +3,7 @@ import { useCart } from '../../context/CartContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { SERVER_URL } from '../../services/api';
 import { FaTimes, FaTrash } from 'react-icons/fa';
+import { formatUnitQuantity, getUnitLabel, getUnitStep } from '../../utils/unitQuantity';
 
 export const CartDrawer = ({ onCheckout }) => {
     const { cartItems, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, cartTotal } = useCart();
@@ -38,6 +39,10 @@ export const CartDrawer = ({ onCheckout }) => {
                     ) : (
                         cartItems.map(item => (
                             <div key={`${item.id}-${item.quantity}`} className='flex gap-4 bg-brand-brown/50 p-3 rounded-xl border border-brand-brown-light/10 animate-fadeIn'>
+                                {(() => {
+                                    const unitType = item.unit_type || item.unit;
+                                    return (
+                                        <>
                                 <img 
                                     src={item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${SERVER_URL}${item.image_url}`) : null} 
                                     alt={item.name} 
@@ -51,11 +56,11 @@ export const CartDrawer = ({ onCheckout }) => {
                                     
                                     {/* Controles (+ -) */}
                                     <div className='flex items-center gap-3 mt-2'>
-                                        <button onClick={() => updateQuantity(item.id, -0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>-</button>
+                                        <button onClick={() => updateQuantity(item.id, -getUnitStep(unitType))} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>-</button>
                                         <span className='text-white font-bold min-w-[80px] px-2 text-center bg-brand-brown-dark rounded py-1 border border-brand-brown-light/20 text-sm'>
-                                            {item.quantity} {item.unit_type === 'KG' ? 'kg' : item.unit_type === 'BULTO' ? 'bulto' : 'unidad'}
+                                            {formatUnitQuantity(item.quantity, unitType)} {getUnitLabel(unitType)}
                                         </span>
-                                        <button onClick={() => updateQuantity(item.id, 0.5)} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>+</button>
+                                        <button onClick={() => updateQuantity(item.id, getUnitStep(unitType))} className='w-8 h-8 bg-brand-brown-light/50 rounded flex items-center justify-center text-white hover:bg-brand-orange transition-colors'>+</button>
                                     </div>
 
                                 </div>
@@ -64,6 +69,9 @@ export const CartDrawer = ({ onCheckout }) => {
                                 <button onClick={() => removeFromCart(item.id)} className='text-gray-500 hover:text-red-500 h-fit p-2 transition-colors'>
                                     <FaTrash />
                                 </button>
+                                        </>
+                                    );
+                                })()}
                             </div>
                         ))
                     )}

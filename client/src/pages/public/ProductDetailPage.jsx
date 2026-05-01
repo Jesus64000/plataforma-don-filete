@@ -2,17 +2,16 @@ import React, { useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { SERVER_URL } from '../../services/api';
 import { FaArrowLeft, FaPlus, FaMinus, FaShoppingCart, FaHeart } from 'react-icons/fa';
+import { clampQuantityByUnit, formatUnitQuantity, getUnitLabel, getUnitStep } from '../../utils/unitQuantity';
 
 export const ProductDetailPage = ({ product, onBack }) => {
     const { addToCart } = useCart();
     const [quantity, setQuantity] = useState(1);
+    const step = getUnitStep(product.unit_type);
+    const unitLabel = getUnitLabel(product.unit_type);
 
     const handleAddToCart = () => {
-        // Añadimos la cantidad seleccionada
-        for(let i=0; i<quantity; i++) {
-            addToCart(product); 
-        }
-        // Feedback visual (opcional)
+        addToCart(product, quantity);
     };
 
     return (
@@ -60,7 +59,7 @@ export const ProductDetailPage = ({ product, onBack }) => {
                             <h1 className="text-4xl md:text-5xl font-display font-bold mb-2 leading-tight">{product.name}</h1>
                             <div className="flex items-baseline gap-2">
                                 <span className="text-3xl font-display font-bold text-white">${product.price}</span>
-                                <span className="text-brand-gray text-lg">/ {product.unit_type === 'KG' ? 'kg' : 'unidad'}</span>
+                                <span className="text-brand-gray text-lg">/ {unitLabel}</span>
                             </div>
                         </div>
                         <button className="w-12 h-12 rounded-full bg-brand-brown border border-brand-brown-light/20 flex items-center justify-center text-brand-gray hover:text-brand-red hover:bg-brand-brown-light/30 transition-all">
@@ -77,9 +76,9 @@ export const ProductDetailPage = ({ product, onBack }) => {
                     <div className="bg-brand-brown p-6 rounded-2xl border border-brand-brown-light/20 flex flex-col md:flex-row items-center gap-6 mb-12">
                         {/* Contador */}
                         <div className="flex items-center bg-brand-brown-dark rounded-full px-4 py-2 border border-brand-brown-light/30 w-full md:w-auto justify-between">
-                            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center text-brand-gray hover:text-white transition-colors"><FaMinus size={14}/></button>
-                            <span className="w-12 text-center font-bold text-xl text-white">{quantity}</span>
-                            <button onClick={() => setQuantity(quantity + 1)} className="w-10 h-10 flex items-center justify-center text-brand-gray hover:text-white transition-colors"><FaPlus size={14}/></button>
+                            <button onClick={() => setQuantity(prev => clampQuantityByUnit(prev - step, product.unit_type))} className="w-10 h-10 flex items-center justify-center text-brand-gray hover:text-white transition-colors"><FaMinus size={14}/></button>
+                            <span className="w-12 text-center font-bold text-xl text-white">{formatUnitQuantity(quantity, product.unit_type)}</span>
+                            <button onClick={() => setQuantity(prev => clampQuantityByUnit(prev + step, product.unit_type))} className="w-10 h-10 flex items-center justify-center text-brand-gray hover:text-white transition-colors"><FaPlus size={14}/></button>
                         </div>
                         
                         {/* Botón CTA */}

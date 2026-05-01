@@ -3,6 +3,7 @@ import { useCart } from '../../context/CartContext';
 import { useCurrency } from '../../context/CurrencyContext'; // Añadido
 import { FaWhatsapp, FaStore, FaMotorcycle, FaArrowLeft, FaSpinner, FaCheck, FaUser, FaPhone } from 'react-icons/fa';
 import { api } from '../../services/api'; // Conexión al Backend
+import { formatUnitQuantity, getUnitLabel } from '../../utils/unitQuantity';
 
 export const CheckoutPage = ({ onBack, onSuccess, config }) => {
     const { cartItems: cart, cartTotal, clearCart } = useCart();
@@ -238,7 +239,9 @@ export const CheckoutPage = ({ onBack, onSuccess, config }) => {
                             {cart.map(item => (
                                 <div key={item.id} className="flex justify-between items-center text-sm">
                                     <div className="flex items-center gap-3">
-                                        <span className="bg-brand-brown-dark w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold text-brand-gray">{item.quantity}</span>
+                                        <span className="bg-brand-brown-dark px-2 h-6 flex items-center justify-center rounded-full text-xs font-bold text-brand-gray">
+                                            {formatUnitQuantity(item.quantity, item.unit_type || item.unit)} {getUnitLabel(item.unit_type || item.unit)}
+                                        </span>
                                         <span className="text-gray-300">{item.name}</span>
                                     </div>
                                     <span className="font-bold text-white">${(item.price * item.quantity).toFixed(2)}</span>
