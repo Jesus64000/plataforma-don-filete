@@ -60,6 +60,9 @@ export const ForgotPasswordPage = ({ onBack }) => {
                                     onChange={(e) => setEmail(e.target.value)}
                                 />
                             </div>
+                            <p className="text-xs text-brand-gray/80 text-center mt-2">
+                                💡 Tip: Si tu correo es de Gmail, puedes simplemente volver y usar el botón de <b>Iniciar sesión con Google</b>, ¡no necesitas recordar tu contraseña!
+                            </p>
                         </div>
 
                         {status === 'error' && (

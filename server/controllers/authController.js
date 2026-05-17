@@ -3,28 +3,25 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/emailService');
+const { OAuth2Client } = require('google-auth-library');
+
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID || 'PENDING_CLIENT_ID');
 
 const SECRET_KEY = process.env.JWT_SECRET || 'super_secreto_don_filete';
 
 // 1. REGISTRO (Solo para crear el primer admin o empleados)
 exports.register = async (req, res) => {
-    const { full_name, email, password, role } = req.body;
+    const { full_name, email, password, role, ci } = req.body;
 
     try {
-        // Verificar si ya existe
-        const [existing] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
-        if (existing.length > 0) {
-            return res.status(400).json({ message: 'El usuario ya existe' });
-        }
-
         // Encriptar contraseña
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(password, salt);
 
         // Guardar en BD
         const [result] = await pool.query(
-            'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)',
-            [full_name, email, hash, role || 'CUSTOMER']
+            'INSERT INTO users (full_name, email, password_hash, role, identification_id) VALUES (?, ?, ?, ?, ?)',
+            [full_name, email, hash, role || 'CUSTOMER', ci || null]
         );
 
         const newUserId = result.insertId;
@@ -48,7 +45,74 @@ exports.register = async (req, res) => {
             }
         });
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            if (error.sqlMessage.includes('email')) {
+                return res.status(400).json({ message: 'Este correo ya está registrado.' });
+            }
+            if (error.sqlMessage.includes('identification_id')) {
+                return res.status(400).json({ message: 'Esta cédula ya está registrada.' });
+            }
+            return res.status(400).json({ message: 'Registro duplicado.' });
+        }
         res.status(500).json({ error: error.message });
+    }
+};
+
+// 1.5. GOOGLE LOGIN
+exports.googleLogin = async (req, res) => {
+    const { credential } = req.body;
+    try {
+        const ticket = await client.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        const payload = ticket.getPayload();
+        const { sub, email, name, picture } = payload; // sub es el google_id único
+
+        // Buscar si ya existe el usuario por email
+        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        let user;
+
+        if (users.length > 0) {
+            user = users[0];
+            // Si el usuario existe pero no tiene google_id, lo actualizamos (vinculación de cuenta)
+            if (!user.google_id) {
+                await pool.query('UPDATE users SET google_id = ?, profile_image_url = IFNULL(profile_image_url, ?) WHERE id = ?', [sub, picture, user.id]);
+            }
+        } else {
+            // Crear nuevo usuario si no existe
+            const [result] = await pool.query(
+                'INSERT INTO users (full_name, email, google_id, role, profile_image_url) VALUES (?, ?, ?, ?, ?)',
+                [name, email, sub, 'CUSTOMER', picture]
+            );
+            
+            // Obtener el usuario recién creado
+            const [newUsers] = await pool.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
+            user = newUsers[0];
+        }
+
+        // Crear Token JWT para nuestra aplicación
+        const token = jwt.sign(
+            { id: user.id, role: user.role, name: user.full_name },
+            SECRET_KEY,
+            { expiresIn: '8h' }
+        );
+
+        res.json({
+            message: 'Inicio de sesión con Google exitoso 🚀',
+            token,
+            user: {
+                id: user.id,
+                name: user.full_name,
+                email: user.email,
+                role: user.role,
+                profile_image_url: user.profile_image_url
+            }
+        });
+
+    } catch (error) {
+        console.error('Error Google Login:', error);
+        res.status(401).json({ message: 'Error en autenticación con Google' });
     }
 };
 

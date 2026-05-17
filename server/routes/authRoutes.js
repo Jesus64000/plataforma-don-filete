@@ -5,6 +5,7 @@ const authController = require('../controllers/authController');
 // Rutas Públicas
 router.post('/register', authController.register); // Ojo: Luego protegeremos esta
 router.post('/login', authController.login);
+router.post('/google', authController.googleLogin);
 
 // Rutas Protegidas
 router.get('/me', authController.protect, (req, res) => {

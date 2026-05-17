@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { api } from '../../services/api';
 import { FaUser, FaLock, FaArrowRight } from 'react-icons/fa';
 import logo from '../../assets/LOGO_DON_FILETE.png';
+import { GoogleLogin } from '@react-oauth/google';
 
 export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, onBack }) => {
     const [formData, setFormData] = useState({ email: '', password: '' });
@@ -29,6 +30,27 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, o
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleGoogleSuccess = async (credentialResponse) => {
+        try {
+            setLoading(true);
+            const response = await api.post('/auth/google', { credential: credentialResponse.credential });
+            const { token, user } = response.data;
+            
+            localStorage.setItem('don_filete_token', token);
+            localStorage.setItem('don_filete_user', JSON.stringify(user));
+
+            onLoginSuccess(user);
+        } catch (err) {
+            setError('Error al iniciar sesión con Google.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleGoogleError = () => {
+        setError('No se pudo iniciar sesión con Google.');
     };
 
     return (
@@ -89,6 +111,22 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, o
                     >
                         {loading ? 'Ingresando...' : <>Iniciar Sesión <FaArrowRight /></>}
                     </button>
+
+                    <div className="flex items-center my-4">
+                        <div className="flex-grow border-t border-brand-brown-light/30"></div>
+                        <span className="mx-4 text-xs text-brand-gray uppercase tracking-widest">O</span>
+                        <div className="flex-grow border-t border-brand-brown-light/30"></div>
+                    </div>
+
+                    <div className="flex justify-center w-full">
+                        <GoogleLogin
+                            onSuccess={handleGoogleSuccess}
+                            onError={handleGoogleError}
+                            theme="filled_black"
+                            shape="pill"
+                            width="100%"
+                        />
+                    </div>
                 </form>
 
                 <div className="mt-8 text-center space-y-4">
