@@ -88,10 +88,8 @@ El sistema ya está programado en la interfaz y el servidor. Para habilitarlo, d
 6. Añade los siguientes orígenes autorizados:
    * **Orígenes de JavaScript autorizados**:
      * `http://localhost:5173` (Entorno de desarrollo local)
-     * La URL del dominio de producción si ya está publicado.
    * **URI de redireccionamiento autorizados**:
      * `http://localhost:5173`
-     * La URL del dominio de producción.
 7. Haz clic en **Crear** y copia el **ID de Cliente** generado (ej. `12345678-abc.apps.googleusercontent.com`).
 8. Configura los archivos `.env` del proyecto:
 
