@@ -28,6 +28,7 @@ import { OrderSuccessPage } from './pages/public/OrderSuccessPage';
 import { LoginPage } from './pages/public/LoginPage';
 import { ForgotPasswordPage } from './pages/public/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/public/VerifyEmailPage';
 
 import { RegisterPage } from './pages/public/RegisterPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -305,6 +306,7 @@ const MainContent = () => {
     const [targetCategory, setTargetCategory] = useState(0); // Para filtrar catálogo desde Home
     const [lastOrder, setLastOrder] = useState(null);
     const [resetToken, setResetToken] = useState(null); // Nuevo estado para token de recuperación
+    const [verifyEmailToken, setVerifyEmailToken] = useState(null); // Nuevo estado para token de verificación de correo
     const { config: storeConfig, loading: configLoading } = useConfig(); 
     const [quickViewProduct, setQuickViewProduct] = useState(null); // Estado para modal de vista rápida
     const { addToCart } = useCart();
@@ -391,6 +393,12 @@ const MainContent = () => {
             if (token) {
                 setResetToken(token);
                 setView('reset-password');
+            }
+        } else if (path.startsWith('/verify-email/')) {
+            const token = path.split('/')[2];
+            if (token) {
+                setVerifyEmailToken(token);
+                setView('verify-email');
             }
         }
 
@@ -488,6 +496,11 @@ const MainContent = () => {
         currentView = <ResetPasswordPage 
             token={resetToken}
             onSuccess={() => setView('login')} 
+        />;
+    } else if (view === 'verify-email') {
+        currentView = <VerifyEmailPage 
+            token={verifyEmailToken}
+            onSuccess={() => setView('login')}
         />;
     } else if (view === 'register') {
         currentView = <RegisterPage 

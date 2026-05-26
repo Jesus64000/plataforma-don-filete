@@ -16,6 +16,17 @@ const ChangePasswordForm = () => {
         if (!passData.current || !passData.new) return alert("Completa los campos");
         if (passData.new !== passData.confirm) return alert("Las contraseñas nuevas no coinciden");
         
+        const validatePasswordStrength = (password) => {
+            if (!password || password.length < 10) return "La contraseña debe tener al menos 10 caracteres.";
+            if (!/[A-Za-z]/.test(password)) return "La contraseña debe contener al menos una letra.";
+            if (!/[0-9]/.test(password)) return "La contraseña debe contener al menos un número.";
+            if (!/[^A-Za-z0-9]/.test(password)) return "La contraseña debe contener al menos un carácter especial (ej. !, @, #, $, etc.).";
+            return null;
+        };
+        
+        const pwdError = validatePasswordStrength(passData.new);
+        if (pwdError) return alert(pwdError);
+
         setLoading(true);
         try {
             await api.post('/auth/change-password', {
@@ -78,6 +89,23 @@ export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false
         full_name: '', ci: '', phone: '', address: '', profile_image_url: null
     });
 
+    const [ciPrefix, setCiPrefix] = useState('V');
+    const [ciNumber, setCiNumber] = useState('');
+
+    const parseCI = (ciString) => {
+        if (!ciString) return { prefix: 'V', number: '' };
+        if (ciString.includes('-')) {
+            const parts = ciString.split('-');
+            const prefix = ['V', 'E', 'J'].includes(parts[0].toUpperCase()) ? parts[0].toUpperCase() : 'V';
+            return { prefix, number: parts.slice(1).join('-').replace(/\D/g, '') };
+        }
+        const cleanStr = ciString.trim();
+        const firstChar = cleanStr.charAt(0).toUpperCase();
+        if (['V', 'E', 'J'].includes(firstChar)) {
+            return { prefix: firstChar, number: cleanStr.slice(1).replace(/\D/g, '') };
+        }
+        return { prefix: 'V', number: cleanStr.replace(/\D/g, '') };
+    };
 
     useEffect(() => {
         // Cargar Datos del Perfil
@@ -91,6 +119,10 @@ export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false
                     address: res.data.address || '',
                     profile_image_url: res.data.profile_image_url || null
                 });
+                
+                const parsed = parseCI(res.data.ci || '');
+                setCiPrefix(parsed.prefix);
+                setCiNumber(parsed.number);
             } catch (error) { console.error("Error cargando perfil", error); }
         };
 
@@ -150,7 +182,11 @@ export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
         try {
-            await api.put('/users/profile', formData);
+            const combinedCI = ciNumber ? `${ciPrefix}-${ciNumber}` : '';
+            await api.put('/users/profile', {
+                ...formData,
+                ci: combinedCI
+            });
             alert("Datos actualizados correctamente ✅");
         } catch (err) { 
             console.error(err);
@@ -447,16 +483,40 @@ export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false
                                 <label className="text-xs font-bold text-brand-gray uppercase ml-1">Nombre Completo</label>
                                 <input value={formData.full_name} onChange={(e) => setFormData({...formData, full_name: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1 transition-colors" />
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div>
                                     <label className="text-xs font-bold text-brand-gray uppercase ml-1">Cédula</label>
-                                    <input value={formData.ci} onChange={(e) => setFormData({...formData, ci: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1" />
+                                    <div className="flex gap-2 mt-1">
+                                        <div className="w-1/3 relative">
+                                            <select 
+                                                value={ciPrefix} 
+                                                onChange={(e) => setCiPrefix(e.target.value)}
+                                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange appearance-none cursor-pointer text-center font-bold"
+                                            >
+                                                <option value="V" className="bg-brand-brown text-white">V</option>
+                                                <option value="E" className="bg-brand-brown text-white">E</option>
+                                                <option value="J" className="bg-brand-brown text-white">J</option>
+                                            </select>
+                                            <span className="absolute right-3 top-5 pointer-events-none text-brand-gray text-xs">▼</span>
+                                        </div>
+                                        <div className="w-2/3 relative">
+                                            <input 
+                                                type="text" required placeholder="Solo números"
+                                                value={ciNumber}
+                                                onChange={(e) => setCiNumber(e.target.value.replace(/\D/g, ''))}
+                                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange font-mono"
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="text-xs font-bold text-brand-gray uppercase ml-1">Teléfono</label>
-                                    <input value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1" />
+                                    <input 
+                                        type="text" required placeholder="Solo números"
+                                        value={formData.phone} 
+                                        onChange={(e) => setFormData({...formData, phone: e.target.value.replace(/\D/g, '')})} 
+                                        className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1 font-mono" 
+                                    />
                                 </div>
-                            </div>
                             <div>
                                 <label className="text-xs font-bold text-brand-gray uppercase ml-1">Dirección Predeterminada</label>
                                 <textarea value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl p-4 text-white outline-none focus:border-brand-orange mt-1 h-28" />

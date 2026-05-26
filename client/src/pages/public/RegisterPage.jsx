@@ -5,23 +5,56 @@ import logo from '../../assets/LOGO_DON_FILETE.png';
 import { GoogleLogin } from '@react-oauth/google';
 
 export const RegisterPage = ({ onRegisterAndLoginSuccess, onLoginClick, onBack }) => {
-    const [formData, setFormData] = useState({ full_name: '', email: '', password: '', ci: '' });
+    const [formData, setFormData] = useState({ full_name: '', email: '', password: '' });
+    const [ciPrefix, setCiPrefix] = useState('V');
+    const [ciNumber, setCiNumber] = useState('');
     const [error, setError] = useState('');
+    const [isRegistered, setIsRegistered] = useState(false);
+
+    const validatePasswordStrength = (password) => {
+        if (!password || password.length < 10) {
+            return "La contraseña debe tener al menos 10 caracteres.";
+        }
+        if (!/[A-Za-z]/.test(password)) {
+            return "La contraseña debe contener al menos una letra.";
+        }
+        if (!/[0-9]/.test(password)) {
+            return "La contraseña debe contener al menos un número.";
+        }
+        if (!/[^A-Za-z0-9]/.test(password)) {
+            return "La contraseña debe contener al menos un carácter especial (ej. !, @, #, $, %, etc.).";
+        }
+        return null;
+    };
+
+    const handleCiChange = (e) => {
+        const cleanVal = e.target.value.replace(/\D/g, ''); // Solo números
+        setCiNumber(cleanVal);
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
+
+        const pwdError = validatePasswordStrength(formData.password);
+        if (pwdError) {
+            setError(pwdError);
+            return;
+        }
+
+        if (!ciNumber) {
+            setError("Por favor ingresa tu número de cédula.");
+            return;
+        }
+
+        const combinedCI = `${ciPrefix}-${ciNumber}`;
+
         try {
-            // Por defecto, el backend asigna rol 'CUSTOMER' y ahora devuelve el token
-            const response = await api.post('/auth/register', formData);
-            
-            const { token, user } = response.data;
-            
-            // Auto Login Instantáneo
-            localStorage.setItem('don_filete_token', token);
-            localStorage.setItem('don_filete_user', JSON.stringify(user));
-
-            onRegisterAndLoginSuccess(user); 
-
+            await api.post('/auth/register', {
+                ...formData,
+                ci: combinedCI
+            });
+            setIsRegistered(true);
         } catch (err) {
             setError(err.response?.data?.message || 'Error al registrarse');
         }
@@ -44,6 +77,29 @@ export const RegisterPage = ({ onRegisterAndLoginSuccess, onLoginClick, onBack }
     const handleGoogleError = () => {
         setError('No se pudo registrar con Google.');
     };
+
+    if (isRegistered) {
+        return (
+            <div className="min-h-screen bg-brand-brown-dark flex flex-col justify-center items-center p-4 font-sans text-brand-white">
+                <div className="w-full max-w-md bg-brand-brown p-8 rounded-3xl border border-brand-brown-light/20 shadow-2xl relative overflow-hidden text-center space-y-6 animate-fadeIn">
+                    <div className="w-16 h-16 bg-brand-orange/20 rounded-full flex items-center justify-center mx-auto text-brand-orange shadow-lg shadow-orange-500/10">
+                        <FaEnvelope className="text-3xl animate-pulse" />
+                    </div>
+                    <h2 className="text-2xl font-display font-bold text-brand-orange">¡Registro Exitoso! 🚀</h2>
+                    <p className="text-brand-gray text-sm leading-relaxed">
+                        Hemos enviado un enlace de confirmación a tu correo electrónico. 
+                        Por favor, revisa tu bandeja de entrada (y la carpeta de spam o promociones) para activar tu cuenta.
+                    </p>
+                    <button 
+                        onClick={onLoginClick}
+                        className="w-full bg-gradient-to-r from-brand-orange to-orange-600 text-white py-3.5 rounded-xl font-bold hover:scale-[1.02] transition-all shadow-lg"
+                    >
+                        Ir al Inicio de Sesión
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-brand-brown-dark flex flex-col justify-center items-center p-4 font-sans text-brand-white">
@@ -71,24 +127,46 @@ export const RegisterPage = ({ onRegisterAndLoginSuccess, onLoginClick, onBack }
                             onChange={(e) => setFormData({...formData, email: e.target.value})}
                         />
                     </div>
-                    <div className="relative">
-                        <FaIdCard className="absolute top-4 left-4 text-brand-gray" />
-                        <input 
-                            type="text" required placeholder="Cédula"
-                            className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 text-white outline-none focus:border-brand-orange"
-                            onChange={(e) => setFormData({...formData, ci: e.target.value})}
-                        />
+                    
+                    {/* Cédula con desplegable de Nacionalidad/Tipo */}
+                    <div className="flex gap-2">
+                        <div className="w-1/3 relative">
+                            <select 
+                                value={ciPrefix} 
+                                onChange={(e) => setCiPrefix(e.target.value)}
+                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 px-3 text-white outline-none focus:border-brand-orange appearance-none cursor-pointer text-center font-bold"
+                            >
+                                <option value="V" className="bg-brand-brown text-white">V</option>
+                                <option value="E" className="bg-brand-brown text-white">E</option>
+                                <option value="J" className="bg-brand-brown text-white">J</option>
+                            </select>
+                            <span className="absolute right-3 top-4 pointer-events-none text-brand-gray text-xs">▼</span>
+                        </div>
+                        <div className="w-2/3 relative">
+                            <FaIdCard className="absolute top-4 left-4 text-brand-gray" />
+                            <input 
+                                type="text" required placeholder="Cédula (Solo números)"
+                                value={ciNumber}
+                                onChange={handleCiChange}
+                                className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 pr-4 text-white outline-none focus:border-brand-orange font-mono"
+                            />
+                        </div>
                     </div>
+
                     <div className="relative">
                         <FaLock className="absolute top-4 left-4 text-brand-gray" />
                         <input 
-                            type="password" required placeholder="Contraseña"
+                            type="password" required placeholder="Contraseña (Mín. 10 caracteres)"
                             className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 text-white outline-none focus:border-brand-orange"
                             onChange={(e) => setFormData({...formData, password: e.target.value})}
                         />
                     </div>
 
-                    {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+                    {error && (
+                        <p className="text-red-400 text-xs text-center bg-red-900/20 p-2.5 rounded-lg border border-red-500/10">
+                            {error}
+                        </p>
+                    )}
 
                     <button type="submit" className="w-full bg-brand-orange text-white py-4 rounded-xl font-bold hover:bg-orange-600 shadow-lg shadow-orange-500/20">
                         Crear Cuenta

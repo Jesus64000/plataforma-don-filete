@@ -27,7 +27,7 @@ const SidebarContent = ({ user, activeTab, onNavigate, onLogout, pendingCount, s
                 active={activeTab === 'dashboard'} 
                 onClick={() => { onNavigate('dashboard'); setIsMobileMenuOpen(false); }} 
                 icon={<FaChartLine />} 
-                label="Dashboard" 
+                label="Menú Principal" 
             />
             <NavItem 
                 active={activeTab === 'products'} 
@@ -100,6 +100,17 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
     const [pendingCount, setPendingCount] = useState(0);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+    const tabNames = {
+        dashboard: 'Menú Principal',
+        products: 'Inventario de Productos',
+        orders: 'Gestión de Pedidos',
+        categories: 'Categorías de Productos',
+        customers: 'Directorio de Clientes',
+        employees: 'Gestión de Empleados',
+        settings: 'Configuración del Sistema',
+        profile: 'Mi Perfil de Usuario'
+    };
+
     useEffect(() => {
         const fetchPendingOrders = async () => {
             try {
@@ -143,7 +154,7 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
                             <FaBars size={24} />
                         </button>
                         <h1 className="text-xl md:text-2xl font-display font-bold px-1 ml-1 truncate max-w-[200px] sm:max-w-none">
-                            {activeTab === 'dashboard' ? 'Resumen' : activeTab === 'products' ? 'Inventario' : 'Panel'}
+                            {tabNames[activeTab] || 'Panel de Administración'}
                         </h1>
                     </div>
                     

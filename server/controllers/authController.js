@@ -9,40 +9,92 @@ const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID || 'PENDING_CLIENT_
 
 const SECRET_KEY = process.env.JWT_SECRET || 'super_secreto_don_filete';
 
+const validatePasswordStrength = (password) => {
+    if (!password || password.length < 10) {
+        return "La contraseña debe tener al menos 10 caracteres.";
+    }
+    if (!/[A-Za-z]/.test(password)) {
+        return "La contraseña debe contener al menos una letra.";
+    }
+    if (!/[0-9]/.test(password)) {
+        return "La contraseña debe contener al menos un número.";
+    }
+    // Any special character (non-alphanumeric)
+    if (!/[^A-Za-z0-9]/.test(password)) {
+        return "La contraseña debe contener al menos un carácter especial (ej. !, @, #, $, %, etc.).";
+    }
+    return null;
+};
+
+
 // 1. REGISTRO (Solo para crear el primer admin o empleados)
 exports.register = async (req, res) => {
     const { full_name, email, password, role, ci } = req.body;
+
+    // Validar contraseña
+    const pwdError = validatePasswordStrength(password);
+    if (pwdError) {
+        return res.status(400).json({ message: pwdError });
+    }
 
     try {
         // Encriptar contraseña
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(password, salt);
 
-        // Guardar en BD
+        // Generar Token de Verificación
+        const verificationToken = crypto.randomBytes(20).toString('hex');
+        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000); // 24 horas
+
+        // Guardar en BD (con is_verified = 0 por defecto para registros normales)
         const [result] = await pool.query(
-            'INSERT INTO users (full_name, email, password_hash, role, identification_id) VALUES (?, ?, ?, ?, ?)',
-            [full_name, email, hash, role || 'CUSTOMER', ci || null]
+            'INSERT INTO users (full_name, email, password_hash, role, identification_id, is_verified, verification_token, verification_token_expires) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [full_name, email, hash, role || 'CUSTOMER', ci || null, 0, verificationToken, verificationTokenExpires]
         );
 
         const newUserId = result.insertId;
         const assignedRole = role || 'CUSTOMER';
 
-        // Crear Token (Auto-Login instantáneo)
-        const token = jwt.sign(
-            { id: newUserId, role: assignedRole, name: full_name },
-            SECRET_KEY,
-            { expiresIn: '8h' }
-        );
+        // Preparar email
+        const frontUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const verificationUrl = `${frontUrl}/verify-email/${verificationToken}`;
+        const message = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #2D221E; color: #F8F1ED; border-radius: 15px; border: 1px solid #ff7043;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h1 style="color: #ff7043; font-size: 24px; margin-bottom: 5px;">¡Bienvenido a Don Filete! 🔥</h1>
+                    <p style="color: #9ca3af; font-size: 14px;">El sabor que nos une</p>
+                </div>
+                <div style="background-color: #3D2F2A; padding: 25px; border-radius: 10px; border: 1px solid rgba(255,112,67,0.1);">
+                    <p style="font-size: 16px; line-height: 1.5; color: #F8F1ED;">Hola <strong>${full_name}</strong>,</p>
+                    <p style="font-size: 16px; line-height: 1.5; color: #E5E7EB;">Gracias por registrarte en nuestra plataforma. Para poder activar tu cuenta y comenzar a disfrutar de los mejores cortes de carne, por favor confirma tu correo haciendo clic en el siguiente enlace:</p>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="${verificationUrl}" style="background-color: #e0592a; color: white; padding: 12px 30px; text-decoration: none; font-weight: bold; border-radius: 8px; display: inline-block; box-shadow: 0 4px 6px rgba(224,89,42,0.2);">Verificar Mi Cuenta</a>
+                    </div>
+                    
+                    <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 20px;">Este enlace de confirmación expirará en 24 horas.</p>
+                </div>
+                <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #9ca3af;">
+                    <p>© 2026 Don Filete C.A. Todos los derechos reservados.</p>
+                </div>
+            </div>
+        `;
+
+        try {
+            await sendEmail({
+                email,
+                subject: 'Verifica tu cuenta - Don Filete',
+                message
+            });
+        } catch (emailErr) {
+            console.error("Error al enviar el correo de verificación:", emailErr);
+            // Seguimos adelante, pero le indicamos al usuario que hubo un problema temporal y que puede pedir un reenvío
+        }
 
         res.status(201).json({ 
-            message: 'Usuario creado exitosamente 🚀',
-            token,
-            user: {
-                id: newUserId,
-                name: full_name,
-                email: email,
-                role: assignedRole
-            }
+            message: 'Usuario registrado con éxito 🚀. Por favor, verifica tu correo electrónico para activar tu cuenta. Enviamos un enlace de confirmación.',
+            requiresVerification: true,
+            email: email
         });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
@@ -129,6 +181,15 @@ exports.login = async (req, res) => {
 
         const user = users[0];
 
+        // Verificar si la cuenta está activa/verificada
+        if (user.is_verified === 0) {
+            return res.status(403).json({ 
+                message: 'Por favor, verifica tu correo electrónico para activar tu cuenta antes de iniciar sesión. 📧',
+                requiresVerification: true,
+                email: user.email
+            });
+        }
+
         // Verificar contraseña
         const validPassword = await bcrypt.compare(password, user.password_hash);
         if (!validPassword) {
@@ -196,6 +257,12 @@ exports.changePassword = async (req, res) => {
         return res.status(400).json({ message: 'Por favor ingrese ambas contraseñas' });
     }
 
+    // Validar robustez de la nueva contraseña
+    const pwdError = validatePasswordStrength(newPassword);
+    if (pwdError) {
+        return res.status(400).json({ message: pwdError });
+    }
+
     try {
         // 1. Buscar al usuario en la BD para obtener su hash actual
         const [users] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
@@ -252,11 +319,26 @@ exports.forgotPassword = async (req, res) => {
         const resetUrl = `${frontUrl}/reset-password/${resetToken}`;
 
         const message = `
-            <h1>Recuperación de Contraseña</h1>
-            <p>Has solicitado restablecer tu contraseña en Don Filete.</p>
-            <p>Haz clic en el siguiente enlace para crear una nueva contraseña:</p>
-            <a href="${resetUrl}" clicktracking=off>${resetUrl}</a>
-            <p>Este enlace expira en 1 hora.</p>
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #2D221E; color: #F8F1ED; border-radius: 15px; border: 1px solid #ff7043;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h1 style="color: #ff7043; font-size: 24px; margin-bottom: 5px;">Recuperación de Contraseña 🔒</h1>
+                    <p style="color: #9ca3af; font-size: 14px;">Don Filete - El sabor que nos une</p>
+                </div>
+                <div style="background-color: #3D2F2A; padding: 25px; border-radius: 10px; border: 1px solid rgba(255,112,67,0.1);">
+                    <p style="font-size: 16px; line-height: 1.5; color: #F8F1ED;">Hola <strong>${user.full_name}</strong>,</p>
+                    <p style="font-size: 16px; line-height: 1.5; color: #E5E7EB;">Recibimos una solicitud para restablecer la contraseña de tu cuenta en Don Filete. Si no realizaste esta solicitud, puedes ignorar este correo de forma segura.</p>
+                    <p style="font-size: 16px; line-height: 1.5; color: #E5E7EB;">Para crear una nueva contraseña, haz clic en el siguiente botón:</p>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="${resetUrl}" style="background-color: #e0592a; color: white; padding: 12px 30px; text-decoration: none; font-weight: bold; border-radius: 8px; display: inline-block; box-shadow: 0 4px 6px rgba(224,89,42,0.2);">Restablecer Contraseña</a>
+                    </div>
+                    
+                    <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 20px;">Este enlace de recuperación expirará en 1 hora por razones de seguridad.</p>
+                </div>
+                <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #9ca3af;">
+                    <p>© 2026 Don Filete C.A. Todos los derechos reservados.</p>
+                </div>
+            </div>
         `;
 
         try {
@@ -285,6 +367,11 @@ exports.resetPassword = async (req, res) => {
     const { password } = req.body;
 
     try {
+        // Validar robustez de la nueva contraseña
+        const pwdError = validatePasswordStrength(password);
+        if (pwdError) {
+            return res.status(400).json({ message: pwdError });
+        }
         // Buscar usuario con ese token y que no haya expirado
         // La fecha de expiración debe ser MAYOR a ahora
         const [users] = await pool.query(
@@ -313,5 +400,108 @@ exports.resetPassword = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Error al restablecer contraseña' });
+    }
+};
+
+// 8. VERIFICAR EMAIL (Usar Link)
+exports.verifyEmail = async (req, res) => {
+    const { token } = req.params;
+
+    try {
+        // Buscar usuario con ese token y que no haya expirado
+        const [users] = await pool.query(
+            'SELECT * FROM users WHERE verification_token = ? AND verification_token_expires > NOW()', 
+            [token]
+        );
+
+        if (users.length === 0) {
+            return res.status(400).json({ message: 'El enlace de verificación es inválido o ha expirado.' });
+        }
+
+        const user = users[0];
+
+        // Actualizar is_verified y limpiar tokens
+        await pool.query(
+            'UPDATE users SET is_verified = 1, verification_token = NULL, verification_token_expires = NULL WHERE id = ?',
+            [user.id]
+        );
+
+        res.status(200).json({ message: '¡Cuenta verificada exitosamente! 🎉 Ya puedes iniciar sesión.' });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al verificar la cuenta' });
+    }
+};
+
+// 9. REENVIAR VERIFICACIÓN DE EMAIL
+exports.resendVerification = async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ message: 'Por favor, proporciona un correo electrónico.' });
+    }
+
+    try {
+        const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+        if (users.length === 0) {
+            return res.status(404).json({ message: 'No existe un usuario registrado con este correo.' });
+        }
+
+        const user = users[0];
+
+        if (user.is_verified === 1) {
+            return res.status(400).json({ message: 'Esta cuenta ya está verificada y activa.' });
+        }
+
+        // Generar nuevo token
+        const verificationToken = crypto.randomBytes(20).toString('hex');
+        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000); // 24 horas
+
+        await pool.query(
+            'UPDATE users SET verification_token = ?, verification_token_expires = ? WHERE id = ?',
+            [verificationToken, verificationTokenExpires, user.id]
+        );
+
+        const frontUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const verificationUrl = `${frontUrl}/verify-email/${verificationToken}`;
+        const message = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #2D221E; color: #F8F1ED; border-radius: 15px; border: 1px solid #ff7043;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h1 style="color: #ff7043; font-size: 24px; margin-bottom: 5px;">¡Bienvenido a Don Filete! 🔥</h1>
+                    <p style="color: #9ca3af; font-size: 14px;">El sabor que nos une</p>
+                </div>
+                <div style="background-color: #3D2F2A; padding: 25px; border-radius: 10px; border: 1px solid rgba(255,112,67,0.1);">
+                    <p style="font-size: 16px; line-height: 1.5; color: #F8F1ED;">Hola <strong>${user.full_name}</strong>,</p>
+                    <p style="font-size: 16px; line-height: 1.5; color: #E5E7EB;">Has solicitado el reenvío del enlace de confirmación. Para poder activar tu cuenta y comenzar a disfrutar de los mejores cortes de carne, por favor confirma tu correo haciendo clic en el siguiente enlace:</p>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="${verificationUrl}" style="background-color: #e0592a; color: white; padding: 12px 30px; text-decoration: none; font-weight: bold; border-radius: 8px; display: inline-block; box-shadow: 0 4px 6px rgba(224,89,42,0.2);">Verificar Mi Cuenta</a>
+                    </div>
+                    
+                    <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 20px;">Este enlace de confirmación expirará en 24 horas.</p>
+                </div>
+                <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #9ca3af;">
+                    <p>© 2026 Don Filete C.A. Todos los derechos reservados.</p>
+                </div>
+            </div>
+        `;
+
+        try {
+            await sendEmail({
+                email: user.email,
+                subject: 'Verifica tu cuenta - Don Filete',
+                message
+            });
+        } catch (emailErr) {
+            console.error("Error al enviar el correo de verificación:", emailErr);
+            return res.status(500).json({ message: 'Error al enviar el correo' });
+        }
+
+        res.status(200).json({ message: 'Enlace de verificación reenviado con éxito. 📧 Revisa tu correo.' });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error del servidor al reenviar la verificación.' });
     }
 };

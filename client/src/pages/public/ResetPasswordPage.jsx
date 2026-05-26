@@ -23,9 +23,18 @@ export const ResetPasswordPage = ({ token, onSuccess }) => {
             return;
         }
 
-        if (passData.new.length < 6) {
+        const validatePasswordStrength = (password) => {
+            if (!password || password.length < 10) return "La contraseña debe tener al menos 10 caracteres.";
+            if (!/[A-Za-z]/.test(password)) return "La contraseña debe contener al menos una letra.";
+            if (!/[0-9]/.test(password)) return "La contraseña debe contener al menos un número.";
+            if (!/[^A-Za-z0-9]/.test(password)) return "La contraseña debe contener al menos un carácter especial (ej. !, @, #, $, etc.).";
+            return null;
+        };
+
+        const pwdError = validatePasswordStrength(passData.new);
+        if (pwdError) {
             setStatus('error');
-            setMessage('Mínimo 6 caracteres');
+            setMessage(pwdError);
             return;
         }
 
@@ -78,7 +87,7 @@ export const ResetPasswordPage = ({ token, onSuccess }) => {
                                     type="password" 
                                     required
                                     className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl py-3 pl-10 pr-4 text-white focus:border-brand-orange outline-none transition-colors"
-                                    placeholder="Min. 6 caracteres"
+                                    placeholder="Mín. 10 caracteres, letras, números y símbolos"
                                     value={passData.new}
                                     onChange={(e) => setPassData({...passData, new: e.target.value})}
                                 />

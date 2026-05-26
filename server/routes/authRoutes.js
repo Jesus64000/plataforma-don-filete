@@ -19,4 +19,8 @@ router.post('/change-password', authController.protect, authController.changePas
 router.post('/forgot-password', authController.forgotPassword);
 router.put('/reset-password/:token', authController.resetPassword);
 
+// Rutas de Verificación de Correo
+router.get('/verify-email/:token', authController.verifyEmail);
+router.post('/resend-verification', authController.resendVerification);
+
 module.exports = router;

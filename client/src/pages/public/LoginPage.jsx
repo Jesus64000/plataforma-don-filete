@@ -8,10 +8,14 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, o
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showResendBtn, setShowResendBtn] = useState(false);
+    const [resendStatus, setResendStatus] = useState(''); // 'loading' | 'success' | 'error'
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setShowResendBtn(false);
+        setResendStatus('');
         setLoading(true);
 
         try {
@@ -26,9 +30,24 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, o
             onLoginSuccess(user);
 
         } catch (err) {
-            setError('Email o contraseña incorrectos.');
+            if (err.response?.data?.requiresVerification) {
+                setError(err.response.data.message || 'Por favor verifica tu correo para activar tu cuenta.');
+                setShowResendBtn(true);
+            } else {
+                setError(err.response?.data?.message || 'Email o contraseña incorrectos.');
+            }
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleResendVerification = async () => {
+        setResendStatus('loading');
+        try {
+            await api.post('/auth/resend-verification', { email: formData.email });
+            setResendStatus('success');
+        } catch (err) {
+            setResendStatus('error');
         }
     };
 
@@ -102,7 +121,23 @@ export const LoginPage = ({ onLoginSuccess, onRegisterClick, onForgotPassword, o
                         </button>
                     </div>
 
-                    {error && <p className="text-red-400 text-sm text-center bg-red-900/20 p-2 rounded-lg">{error}</p>}
+                    {error && (
+                        <div className="text-red-400 text-sm text-center bg-red-900/20 p-3 rounded-lg flex flex-col items-center gap-2">
+                            <p>{error}</p>
+                            {showResendBtn && (
+                                <button 
+                                    type="button" 
+                                    onClick={handleResendVerification}
+                                    disabled={resendStatus === 'loading'}
+                                    className="bg-brand-orange hover:bg-orange-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-all mt-1"
+                                >
+                                    {resendStatus === 'loading' ? 'Reenviando...' : 
+                                     resendStatus === 'success' ? '¡Correo Reenviado! 📧' : 
+                                     resendStatus === 'error' ? 'Error al reenviar' : 'Reenviar Enlace de Confirmación'}
+                                </button>
+                            )}
+                        </div>
+                    )}
 
                     <button 
                         type="submit" 

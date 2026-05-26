@@ -338,7 +338,7 @@ export const AdminOrders = () => {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2 text-xs font-bold uppercase text-brand-gray">
                                                 {order.delivery_method === 'DELIVERY' ? <FaMotorcycle /> : <FaStore />}
-                                                {order.delivery_method}
+                                                {order.delivery_method === 'DELIVERY' ? 'Domicilio' : 'Retiro'}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 font-bold text-green-400">

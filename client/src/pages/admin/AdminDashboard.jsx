@@ -589,7 +589,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                     <p className="text-4xl font-display font-bold text-brand-orange">
                         {loading ? '...' : stats.pendingOrders}
                     </p>
-                    <p className="text-brand-gray text-xs mt-2">Pedidos en estado PENDING</p>
+                    <p className="text-brand-gray text-xs mt-2">Pedidos en estado Pendiente</p>
                 </div>
 
                 {/* Inventario Alerta - SOLO ADMIN */}
@@ -651,7 +651,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-1 text-xs font-bold uppercase text-brand-gray">
                                                     {order.delivery_method === 'DELIVERY' ? <FaMotorcycle/> : <FaStore/>}
-                                                    {order.delivery_method}
+                                                    {order.delivery_method === 'DELIVERY' ? 'Domicilio' : 'Retiro'}
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
@@ -660,7 +660,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                 order.status === 'CONFIRMED' ? 'text-blue-500 border-blue-500/20 bg-blue-500/10' :
                 order.status === 'COMPLETED' ? 'text-green-500 border-green-500/20 bg-green-500/10' :
                 'text-red-500 border-red-500/20 bg-red-500/10'
-            }`}>{order.status}</span>
+            }`}>{order.status === 'COMPLETED' ? 'ENTREGADO' : order.status === 'PENDING' ? 'PENDIENTE' : order.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}</span>
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <button 
