@@ -1,8 +1,36 @@
 const nodemailer = require('nodemailer');
 
 const sendEmail = async (options) => {
-    // 1. Create a transporter
-    // For now, we use a generic SMTP service. User must configure .env
+
+    // ============================================================
+    // OPCIÓN 1: RESEND (Si está configurado RESEND_API_KEY en .env)
+    // ============================================================
+    if (process.env.RESEND_API_KEY) {
+        const { Resend } = require('resend');
+        const resend = new Resend(process.env.RESEND_API_KEY);
+
+        const fromAddress = process.env.FROM_EMAIL
+            ? `${process.env.FROM_NAME || 'Don Filete'} <${process.env.FROM_EMAIL}>`
+            : 'Don Filete Notificaciones <onboarding@resend.dev>';
+
+        const { data, error } = await resend.emails.send({
+            from: fromAddress,
+            to: options.email,
+            subject: options.subject,
+            html: options.message,
+        });
+
+        if (error) {
+            throw new Error(`Error de Resend: ${error.message}`);
+        }
+
+        console.log(`✅ Correo enviado con Resend. ID: ${data?.id}`);
+        return;
+    }
+
+    // ============================================================
+    // OPCIÓN 2: SMTP / NODEMAILER (Gmail u otro proveedor SMTP)
+    // ============================================================
     const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
         port: process.env.SMTP_PORT,
@@ -12,7 +40,6 @@ const sendEmail = async (options) => {
         }
     });
 
-    // 2. Define email options
     const mailOptions = {
         from: `${process.env.FROM_NAME} <${process.env.FROM_EMAIL}>`,
         to: options.email,
@@ -20,8 +47,8 @@ const sendEmail = async (options) => {
         html: options.message
     };
 
-    // 3. Send email
     await transporter.sendMail(mailOptions);
+    console.log(`✅ Correo enviado con SMTP a ${options.email}`);
 };
 
 module.exports = sendEmail;
