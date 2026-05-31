@@ -33,10 +33,14 @@ const sendEmail = async (options) => {
     // ============================================================
     const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT,
+        port: parseInt(process.env.SMTP_PORT, 10) || 587,
+        secure: false, // true para puerto 465, false para otros puertos
         auth: {
             user: process.env.SMTP_EMAIL,
             pass: process.env.SMTP_PASSWORD
+        },
+        tls: {
+            rejectUnauthorized: false // Evita bloqueos por certificados autofirmados locales
         }
     });
 
