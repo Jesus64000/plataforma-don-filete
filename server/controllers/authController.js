@@ -42,9 +42,9 @@ exports.register = async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(password, salt);
 
-        // Generar Token de Verificación
+        // Generar Token de Verificación (en UTC para evitar desfase de zona horaria con MySQL NOW())
         const verificationToken = crypto.randomBytes(20).toString('hex');
-        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000); // 24 horas
+        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
 
         // Guardar en BD (con is_verified = 0 por defecto para registros normales)
         const [result] = await pool.query(
@@ -306,9 +306,12 @@ exports.forgotPassword = async (req, res) => {
 
         // Generar Token
         const resetToken = crypto.randomBytes(20).toString('hex');
-        // Hash del token para guardar en BD (Seguridad extra, aunque opcional, aquí guardaremos directo para simplificar o hash simple)
-        // Para simplificar debugging guardaremos el token tal cual, en producción idealmente hash.
-        const resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hora
+        // IMPORTANTE: guardamos en UTC con toISOString() para que MySQL NOW() (que es UTC) compare correctamente.
+        // Si usáramos `new Date()` sin .toISOString(), Node lo convertiría a hora local (Venezuela UTC-4)
+        // y MySQL lo leería como "ya expirado" al comparar con NOW() en UTC.
+        const resetPasswordExpires = new Date(Date.now() + 3600000).toISOString().slice(0, 19).replace('T', ' ');
+
+        console.log(`[RESET] Token generado para ${email}. Expira: ${resetPasswordExpires} UTC`);
 
         await pool.query('UPDATE users SET reset_password_token = ?, reset_password_expires = ? WHERE id = ?', 
             [resetToken, resetPasswordExpires, user.id]);
@@ -469,9 +472,9 @@ exports.resendVerification = async (req, res) => {
             });
         }
 
-        // Generar nuevo token
+        // Generar nuevo token (en UTC para evitar desfase de zona horaria con MySQL NOW())
         const verificationToken = crypto.randomBytes(20).toString('hex');
-        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000); // 24 horas
+        const verificationTokenExpires = new Date(Date.now() + 24 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
 
         await pool.query(
             'UPDATE users SET verification_token = ?, verification_token_expires = ? WHERE id = ?',
