@@ -15,10 +15,14 @@ export const WhatsAppButton = () => {
             target="_blank"
             rel="noreferrer"
             aria-label="Abrir WhatsApp"
-            className="fixed bottom-4 right-4 z-[60] flex items-center gap-3 rounded-full bg-green-500 px-4 py-3 text-white shadow-2xl shadow-green-500/30 transition-transform hover:scale-105 hover:bg-green-600"
+            className="fixed bottom-6 right-8 z-[60] group"
         >
-            <FaWhatsapp size={22} />
-            <span className="hidden sm:inline font-bold text-sm">WhatsApp</span>
+            {/* Anillo de pulso exterior */}
+            <span className="absolute inset-0 rounded-full bg-green-400 opacity-30 animate-ping" />
+            {/* Círculo principal */}
+            <span className="relative flex items-center justify-center w-14 h-14 rounded-full bg-green-500 text-white shadow-2xl shadow-green-500/40 transition-transform duration-200 group-hover:scale-110 group-hover:bg-green-600">
+                <FaWhatsapp size={28} />
+            </span>
         </a>
     );
 };
