@@ -22,11 +22,15 @@ export const VerifyEmailPage = ({ token, onSuccess }) => {
                 setStatus('success');
                 setMessage(response.data.message || '¡Tu cuenta ha sido verificada con éxito! 🎉');
             } catch (error) {
-                setStatus('error');
-                setMessage(error.response?.data?.message || 'El enlace de verificación es inválido o ha expirado.');
-                // Guardar email si el backend lo retornó para permitir reenvío
-                if (error.response?.data?.email) {
-                    setEmail(error.response.data.email);
+                // Si el error es 4xx, igual puede ser que la cuenta ya esté verificada
+                const data = error.response?.data;
+                if (data?.alreadyVerified) {
+                    setStatus('success');
+                    setMessage(data.message || '¡Tu cuenta ya está activa! Ya puedes iniciar sesión.');
+                } else {
+                    setStatus('error');
+                    setMessage(data?.message || 'El enlace de verificación es inválido o ha expirado.');
+                    if (data?.email) setEmail(data.email);
                 }
             }
         };
@@ -50,8 +54,14 @@ export const VerifyEmailPage = ({ token, onSuccess }) => {
         setStatus('resend-loading');
         try {
             const response = await api.post('/auth/resend-verification', { email: targetEmail });
-            setStatus('resend-success');
-            setMessage(response.data.message || 'Enlace de verificación reenviado con éxito. 📧');
+            // Si la cuenta ya estaba verificada, mostrar pantalla de éxito directamente
+            if (response.data?.alreadyVerified) {
+                setStatus('success');
+                setMessage(response.data.message || '¡Tu cuenta ya está activa! Ya puedes iniciar sesión.');
+            } else {
+                setStatus('resend-success');
+                setMessage(response.data.message || 'Enlace de verificación reenviado con éxito. 📧');
+            }
         } catch (error) {
             setStatus('error');
             setMessage(error.response?.data?.message || 'Error al reenviar el correo de verificación.');

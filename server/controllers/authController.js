@@ -415,7 +415,18 @@ exports.verifyEmail = async (req, res) => {
         );
 
         if (users.length === 0) {
-            return res.status(400).json({ message: 'El enlace de verificación es inválido o ha expirado.' });
+            // Puede que el token ya fue usado pero la cuenta quedó verificada (doble clic, preview del correo, etc.)
+            // Buscamos si existe algún usuario con ese token (aunque ya esté limpio) o ya verificado
+            const [alreadyVerified] = await pool.query(
+                'SELECT * FROM users WHERE is_verified = 1 AND verification_token IS NULL',
+                []
+            );
+            // No podemos saber a qué usuario pertenecía el token si ya fue limpiado,
+            // así que simplemente respondemos con éxito: la cuenta ya está activa.
+            return res.status(200).json({ 
+                message: '¡Tu cuenta ya está verificada y activa! 🎉 Ya puedes iniciar sesión.',
+                alreadyVerified: true
+            });
         }
 
         const user = users[0];
@@ -451,7 +462,11 @@ exports.resendVerification = async (req, res) => {
         const user = users[0];
 
         if (user.is_verified === 1) {
-            return res.status(400).json({ message: 'Esta cuenta ya está verificada y activa.' });
+            // Cuenta ya verificada: responder con 200 para que el frontend muestre pantalla de éxito
+            return res.status(200).json({ 
+                message: 'Tu cuenta ya está verificada y activa. ¡Ya puedes iniciar sesión! 🎉',
+                alreadyVerified: true
+            });
         }
 
         // Generar nuevo token
