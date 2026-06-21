@@ -81,38 +81,48 @@ El backend procesará las solicitudes y se conectará con la base de datos de fo
 2. En la sección **Source** (Fuente), haz clic en el texto azul **`Add Root Directory`** y escribe: **`server`** (esto le indica a Railway que debe compilar y construir el código ubicado en la subcarpeta del servidor).
 3. En la sección **Deploy** (Desplegar), busca el campo **`Custom Start Command`** y escribe: **`npm start`** (¡Cuidado! Asegúrate de escribir `npm start` completo, ya que escribir `npm star` con un error tipográfico hará que el despliegue falle).
 
+
 ### 3. Configurar las Variables de Entorno en el panel de Railway
 1. Ve a la pestaña **Variables** del servicio de tu Backend.
 2. Agrega las siguientes variables para conectar de forma interna la base de datos MySQL (Railway sincroniza estos valores de manera automática entre los contenedores):
-   * `PORT` = `3001`
-   * `DB_HOST` = `${{MySQL.MYSQLHOST}}`
-   * `DB_USER` = `${{MySQL.MYSQLUSER}}`
-   * `DB_PASSWORD` = `${{MySQL.MYSQLPASSWORD}}`
-   * `DB_NAME` = `${{MySQL.MYSQLDATABASE}}`
-   * `DB_PORT` = `${{MySQL.MYSQLPORT}}`
-3. Agrega las variables correspondientes a tus servicios externos según elijas enviar correos por **SMTP/Gmail** o por **Resend**:
+   * **`DB_HOST`** = `${{MySQL.MYSQLHOST}}`
+   * **`DB_USER`** = `${{MySQL.MYSQLUSER}}`
+   * **`DB_PASSWORD`** = `${{MySQL.MYSQLPASSWORD}}`
+   * **`DB_NAME`** = `${{MySQL.MYSQLDATABASE}}`
+   * **`DB_PORT`** = `${{MySQL.MYSQLPORT}}`
+
+   > [!NOTE]
+   > No es necesario agregar la variable `PORT`. Railway la configura automáticamente en el puerto `8080` de manera interna.
+
+3. Agrega las variables correspondientes a tus servicios de correo electrónico:
 
    **Opción A: Si usas SMTP / Gmail (Ej. tu configuración actual):**
-   * `SMTP_HOST` = `smtp.gmail.com`
-   * `SMTP_PORT` = `587`
-   * `SMTP_EMAIL` = *Tu correo de Gmail (ej: tu_correo@gmail.com)*
-   * `SMTP_PASSWORD` = *Tu contraseña de aplicación de Google de 16 letras*
-   * `FROM_EMAIL` = *El mismo correo de tu Gmail*
-   * `FROM_NAME` = `Don Filete Notificaciones`
+   * **`SMTP_HOST`** = `smtp.gmail.com`
+   * **`SMTP_PORT`** = `587`
+   * **`SMTP_EMAIL`** = *Tu correo de Gmail (ej: tu_correo@gmail.com)*
+   * **`SMTP_PASSWORD`** = *Tu contraseña de aplicación de Google de 16 letras*
+   * **`FROM_EMAIL`** = *El mismo correo de tu Gmail (no lo dejes vacío)*
+   * **`FROM_NAME`** = `Don Filete Notificaciones`
+
+   > [!IMPORTANT]
+   > Si usas esta opción, asegúrate de **borrar por completo** la variable `RESEND_API_KEY` del panel de Railway si existe. Si la dejas creada (incluso vacía o con texto de ejemplo), el backend intentará usar Resend en lugar de Gmail y fallará.
 
    **Opción B: Si prefieres usar Resend:**
-   * `RESEND_API_KEY` = *Tu API Key de Resend*
-   * `FROM_EMAIL` = `onboarding@resend.dev` o tu dominio
-   * `FROM_NAME` = `Don Filete Notificaciones`
+   * **`RESEND_API_KEY`** = *Tu API Key de Resend*
+   * **`FROM_EMAIL`** = `onboarding@resend.dev` o tu dominio verificado
+   * **`FROM_NAME`** = `Don Filete Notificaciones`
 
    **Variables generales obligatorias:**
-   * `GOOGLE_CLIENT_ID` = *Tu ID de Google OAuth*
-   * `FRONTEND_URL` = *(Déjala temporalmente como `https://placeholder.com`. La actualizaremos en la Fase 5)*
+   * **`JWT_SECRET`** = *Una cadena de texto aleatoria para firmar las sesiones (ej: 08av6eyovdh1uwp...)*
+   * **`GOOGLE_CLIENT_ID`** = *Tu ID de Google OAuth*
+   * **`FRONTEND_URL`** = *Tu URL de producción en Vercel (ej: `https://plataforma-don-filete.vercel.app`). Temporalmente puedes poner `https://placeholder.com` y actualizarla en la Fase 5.*
 
 ### 4. Habilitar la URL pública del Backend
 1. Ve a la pestaña **Settings** del backend.
 2. En la sección **Networking**, bajo **Public Networking**, haz clic en el botón de color púrpura **Generate Domain**.
-3. Railway te asignará un enlace permanente (ej: `https://plataforma-don-filete-production.up.railway.app`). **Copia este enlace**, lo necesitaremos en el paso de Vercel.
+3. Railway te asignará un enlace permanente (ej: `https://plataforma-don-filete-production.up.railway.app`).
+4. **IMPORTANTE:** Haz clic sobre el dominio generado y asegúrate de que el puerto de escucha (**Target Port**) esté configurado en **`8080`** (es el valor por defecto de Railway y coincide con el puerto en el que corre el servidor).
+5. Copia este enlace (completo, empezando con `https://`), lo necesitaremos en el paso de Vercel.
 
 ### 5. Configurar el Almacenamiento Persistente para Imágenes (Volumen)
 Dado que los contenedores de Railway eliminan los archivos subidos al actualizarse o reiniciarse, necesitamos un disco duro persistente para conservar las imágenes de tus productos:
