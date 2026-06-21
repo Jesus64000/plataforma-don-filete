@@ -90,11 +90,23 @@ El backend procesará las solicitudes y se conectará con la base de datos de fo
    * `DB_PASSWORD` = `${{MySQL.MYSQLPASSWORD}}`
    * `DB_NAME` = `${{MySQL.MYSQLDATABASE}}`
    * `DB_PORT` = `${{MySQL.MYSQLPORT}}`
-3. Agrega las variables correspondientes a tus servicios externos:
-   * `RESEND_API_KEY` = *(Tu API Key de Resend para correos)*
-   * `FROM_EMAIL` = `onboarding@resend.dev` *(o tu correo de dominio configurado en Resend)*
+3. Agrega las variables correspondientes a tus servicios externos según elijas enviar correos por **SMTP/Gmail** o por **Resend**:
+
+   **Opción A: Si usas SMTP / Gmail (Ej. tu configuración actual):**
+   * `SMTP_HOST` = `smtp.gmail.com`
+   * `SMTP_PORT` = `587`
+   * `SMTP_EMAIL` = *Tu correo de Gmail (ej: tu_correo@gmail.com)*
+   * `SMTP_PASSWORD` = *Tu contraseña de aplicación de Google de 16 letras*
+   * `FROM_EMAIL` = *El mismo correo de tu Gmail*
    * `FROM_NAME` = `Don Filete Notificaciones`
-   * `GOOGLE_CLIENT_ID` = *(Tu ID de Google login)*
+
+   **Opción B: Si prefieres usar Resend:**
+   * `RESEND_API_KEY` = *Tu API Key de Resend*
+   * `FROM_EMAIL` = `onboarding@resend.dev` o tu dominio
+   * `FROM_NAME` = `Don Filete Notificaciones`
+
+   **Variables generales obligatorias:**
+   * `GOOGLE_CLIENT_ID` = *Tu ID de Google OAuth*
    * `FRONTEND_URL` = *(Déjala temporalmente como `https://placeholder.com`. La actualizaremos en la Fase 5)*
 
 ### 4. Habilitar la URL pública del Backend
