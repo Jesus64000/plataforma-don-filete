@@ -1,8 +1,8 @@
 import axios from 'axios';
 
-// Detectar automáticamente la IP del host actual (PC servidor)
+// En producción se usa la variable de entorno, en desarrollo se detecta la IP automáticamente
 const currentHost = window.location.hostname;
-export const SERVER_URL = `http://${currentHost}:3001`;
+export const SERVER_URL = import.meta.env.VITE_API_URL || `http://${currentHost}:3001`;
 const API_URL = `${SERVER_URL}/api`;
 export const BASE_URL = SERVER_URL; // Alias para compatibilidad
 
