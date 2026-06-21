@@ -78,8 +78,8 @@ El backend procesará las solicitudes y se conectará con la base de datos de fo
 
 ### 2. Configurar el directorio y el comando de arranque
 1. Entra a la pestaña **Settings** (Configuración) de ese servicio.
-2. En la sección **General**, busca **Root Directory** y escribe: **`server`** (imprescindible para que Railway compile desde la subcarpeta del servidor).
-3. En **Start Command**, comprueba que esté configurado como `node index.js` o `npm start`.
+2. En la sección **Source** (Fuente), haz clic en el texto azul **`Add Root Directory`** y escribe: **`server`** (esto le indica a Railway que debe compilar y construir el código ubicado en la subcarpeta del servidor).
+3. En la sección **Deploy** (Desplegar), busca el campo **`Custom Start Command`** y escribe: **`npm start`** (¡Cuidado! Asegúrate de escribir `npm start` completo, ya que escribir `npm star` con un error tipográfico hará que el despliegue falle).
 
 ### 3. Configurar las Variables de Entorno en el panel de Railway
 1. Ve a la pestaña **Variables** del servicio de tu Backend.
@@ -99,8 +99,8 @@ El backend procesará las solicitudes y se conectará con la base de datos de fo
 
 ### 4. Habilitar la URL pública del Backend
 1. Ve a la pestaña **Settings** del backend.
-2. En la sección **Networking**, busca **Public Domain** y haz clic en **Generate Domain**.
-3. Railway te asignará un enlace permanente (ej: `https://server-production-xxxx.up.railway.app`). **Copia este enlace**, lo necesitaremos en el paso de Vercel.
+2. En la sección **Networking**, bajo **Public Networking**, haz clic en el botón de color púrpura **Generate Domain**.
+3. Railway te asignará un enlace permanente (ej: `https://plataforma-don-filete-production.up.railway.app`). **Copia este enlace**, lo necesitaremos en el paso de Vercel.
 
 ### 5. Configurar el Almacenamiento Persistente para Imágenes (Volumen)
 Dado que los contenedores de Railway eliminan los archivos subidos al actualizarse o reiniciarse, necesitamos un disco duro persistente para conservar las imágenes de tus productos:
