@@ -7,10 +7,12 @@ let pool;
 const connectionUri = process.env.MYSQL_URL || process.env.MYSQL_PUBLIC_URL || process.env.DATABASE_URL;
 
 if (connectionUri) {
+    // Si la URI contiene ssl, mysql2 lo procesa solo. Pero si es una URI sin query params y DB_SSL es true,
+    // podemos procesarla.
     pool = mysql.createPool(connectionUri);
     console.log("🔌 Inicializando pool MySQL con Connection URI...");
 } else {
-    pool = mysql.createPool({
+    const poolConfig = {
         host: process.env.DB_HOST || process.env.MYSQLHOST || 'localhost',
         user: process.env.DB_USER || process.env.MYSQLUSER || 'root',
         password: process.env.DB_PASSWORD || process.env.MYSQLPASSWORD || '',
@@ -19,8 +21,14 @@ if (connectionUri) {
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0
-    });
-    console.log(`🔌 Inicializando pool MySQL con variables individuales (Host: ${process.env.DB_HOST || process.env.MYSQLHOST || 'localhost'})`);
+    };
+
+    if (process.env.DB_SSL === 'true') {
+        poolConfig.ssl = { rejectUnauthorized: false };
+    }
+
+    pool = mysql.createPool(poolConfig);
+    console.log(`🔌 Inicializando pool MySQL con variables individuales (Host: ${process.env.DB_HOST || process.env.MYSQLHOST || 'localhost'}, SSL: ${process.env.DB_SSL === 'true'})`);
 }
 
 pool.getConnection()

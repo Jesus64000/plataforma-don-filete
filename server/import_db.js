@@ -32,7 +32,10 @@ async function importDb() {
       port: parseInt(process.env.DB_PORT || '3306', 10),
       multipleStatements: true
     };
-    console.log('🔌 Conectando usando variables individuales (DB_HOST)...');
+    if (process.env.DB_SSL === 'true') {
+      connectionConfig.ssl = { rejectUnauthorized: false };
+    }
+    console.log(`🔌 Conectando usando variables individuales (DB_HOST: ${process.env.DB_HOST}, SSL: ${process.env.DB_SSL === 'true'})...`);
   }
 
   const connection = await mysql.createConnection(connectionConfig);
