@@ -45,23 +45,15 @@ Dado que los navegadores bloquean la importación de scripts SQL muy largos, uti
 2. En tu panel principal, haz clic en **New Project** y selecciona **Provision MySQL**.
 3. Railway creará una caja llamada **MySQL** en tu pantalla. Haz clic en ella.
 4. Ve a la pestaña **Variables** (la cuarta opción en el menú superior derecho).
-5. Copia los valores que te genera Railway:
-   * `MYSQLHOST`
-   * `MYSQLPORT`
-   * `MYSQLUSER`
-   * `MYSQLPASSWORD`
-   * `MYSQLDATABASE`
+5. Busca y copia el valor completo de la variable llamada:
+   * **`MYSQL_PUBLIC_URL`** (Es un enlace que empieza con `mysql://root:...`).
 
 ### 2. Configurar la conexión local para la importación
 1. En tu computadora, ve a la carpeta del proyecto y entra en el directorio **`server`**.
 2. Abre o crea un archivo llamado **`.env`** (puedes duplicar el archivo `.env.example` y renombrarlo a `.env`).
-3. Rellena las variables de conexión con los datos que copiaste en el paso anterior de tu MySQL de Railway:
+3. Añade la variable que copiaste:
    ```env
-   DB_HOST=tu_mysqlhost_de_railway
-   DB_PORT=tu_mysqlport_de_railway
-   DB_USER=root
-   DB_PASSWORD=tu_mysqlpassword_de_railway
-   DB_NAME=railway
+   MYSQL_PUBLIC_URL=pega_aqui_el_enlace_MYSQL_PUBLIC_URL_de_railway
    ```
 
 ### 3. Ejecutar el asistente de importación

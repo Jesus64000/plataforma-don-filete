@@ -6,20 +6,36 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 async function importDb() {
-  console.log('⏳ Conectando a la base de datos configurada en tu archivo .env...');
+  console.log('⏳ Conectando a la base de datos...');
   
-  if (!process.env.DB_HOST) {
-    throw new Error('No se encontraron las variables de entorno en el archivo .env. Asegúrate de configurar DB_HOST, DB_USER, DB_PASSWORD, y DB_NAME.');
+  let connectionConfig;
+  
+  // Si el usuario provee el enlace de conexión pública completo, lo usamos directamente
+  if (process.env.MYSQL_PUBLIC_URL) {
+    let url = process.env.MYSQL_PUBLIC_URL;
+    // Agregamos multipleStatements a la URL de conexión
+    if (!url.includes('multipleStatements=true')) {
+      url += (url.includes('?') ? '&' : '?') + 'multipleStatements=true';
+    }
+    connectionConfig = url;
+    console.log('🔌 Conectando usando MYSQL_PUBLIC_URL...');
+  } else {
+    // Si no, usamos las variables individuales
+    if (!process.env.DB_HOST) {
+      throw new Error('No se encontraron las variables de entorno en el archivo .env. Configura MYSQL_PUBLIC_URL o las variables DB_HOST, DB_USER, etc.');
+    }
+    connectionConfig = {
+      host: process.env.DB_HOST,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      port: parseInt(process.env.DB_PORT || '3306', 10),
+      multipleStatements: true
+    };
+    console.log('🔌 Conectando usando variables individuales (DB_HOST)...');
   }
 
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: parseInt(process.env.DB_PORT || '3306', 10),
-    multipleStatements: true // Permite ejecutar todo el archivo .sql completo de golpe
-  });
+  const connection = await mysql.createConnection(connectionConfig);
 
   console.log('✅ Conexión establecida con éxito.');
   
