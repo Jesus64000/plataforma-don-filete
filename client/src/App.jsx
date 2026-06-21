@@ -378,8 +378,16 @@ const MainContent = () => {
         // Cargar productos y categorías
         Promise.all([getProducts(), getCategories()])
             .then(([productsData, categoriesData]) => {
-                setProducts(productsData);
-                if(Array.isArray(categoriesData)) setCategories(categoriesData);
+                if (Array.isArray(productsData)) {
+                    setProducts(productsData);
+                } else {
+                    setProducts([]);
+                }
+                if (Array.isArray(categoriesData)) {
+                    setCategories(categoriesData);
+                } else {
+                    setCategories([]);
+                }
                 setLoading(false);
             })
             .catch(err => {
