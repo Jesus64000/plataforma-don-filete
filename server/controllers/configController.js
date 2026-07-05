@@ -235,13 +235,13 @@ exports.updateConfig = async (req, res) => {
   const logoFile = (req.files["logo"] && req.files["logo"][0]) || null;
 
   const hero_url = heroFile
-    ? `/uploads/${heroFile.filename}`
+    ? (heroFile.filename.startsWith('http') ? heroFile.filename : `/uploads/${heroFile.filename}`)
     : undefined;
   const promo_url = promoFile
-    ? `/uploads/${promoFile.filename}`
+    ? (promoFile.filename.startsWith('http') ? promoFile.filename : `/uploads/${promoFile.filename}`)
     : undefined;
   const logo_url = logoFile
-    ? `/uploads/${logoFile.filename}`
+    ? (logoFile.filename.startsWith('http') ? logoFile.filename : `/uploads/${logoFile.filename}`)
     : undefined;
 
   try {

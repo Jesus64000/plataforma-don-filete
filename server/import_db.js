@@ -54,7 +54,7 @@ async function importDb() {
   console.log('⏳ Ejecutando la importación de datos (esto tomará unos segundos)...');
   await connection.query(sql);
   
-  console.log('🎉 ¡Base de datos importada exitosamente en Railway!');
+  console.log('🎉 ¡Base de datos importada exitosamente!');
   await connection.end();
 }
 

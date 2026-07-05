@@ -2,24 +2,7 @@ const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
 const authController = require('../controllers/authController');
-const multer = require('multer');
-const path = require('path');
-
-// Configuración de Almacenamiento (Multer) para fotos de perfil
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/'); // Asegúrate de tener esta carpeta creada
-    },
-    filename: (req, file, cb) => {
-        cb(null, 'avatar_' + Date.now() + path.extname(file.originalname));
-    }
-});
-
-// Límite de 10MB
-const upload = multer({ 
-    storage: storage,
-    limits: { fileSize: 10 * 1024 * 1024 } 
-});
+const upload = require('../middlewares/upload');
 
 // Obtener solo clientes (Protegido solo ADMIN)
 router.get('/', authController.protect, authController.adminOnly, userController.getAllUsers);

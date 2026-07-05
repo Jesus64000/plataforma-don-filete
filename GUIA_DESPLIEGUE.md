@@ -111,9 +111,24 @@ Desplázate hacia abajo hasta la sección **Advanced** y haz clic en **Add Envir
 * **`FROM_NAME`** = `Don Filete Notificaciones`
 * **`FRONTEND_URL`** = *(Déjala temporalmente como `https://placeholder.com`. La actualizaremos en la Fase 5)*
 
-> [!WARNING]
-> **Nota sobre el almacenamiento de imágenes (Free Tier):**
-> Al usar el plan gratuito de Render, el almacenamiento en el servidor es efímero. Esto significa que si subes imágenes de productos desde el panel de administración, se borrarán cada vez que el servidor se apague o se reinicie (lo cual pasa tras 15 minutos de inactividad). Para evitar esto, en producción se recomienda **poner URLs directas de imágenes de internet** (copiar enlaces de Imgur, Unsplash, etc.) para tus productos en la base de datos en lugar de subir archivos locales.
+> [!TIP]
+> **Almacenamiento de imágenes con Vercel Blob (100% Gratis y Permanente):**
+> Para evitar que las imágenes de tus productos o configuraciones se borren al reiniciarse el servidor de Render, el backend tiene integrado **Vercel Blob** de forma nativa. 
+> 
+> Sigue estos pasos para configurarlo:
+> 
+> 1. Ve a tu panel de **Vercel.com**.
+> 2. Entra al proyecto de tu frontend.
+> 3. Ve a la pestaña **Storage** en la barra superior.
+> 4. Haz clic en **Create Database** o **Connect Database** y selecciona **Blob**.
+> 5. Dale un nombre y haz clic en **Create**.
+> 6. En la pestaña de configuración del Blob, copia el token llamado **`BLOB_READ_WRITE_TOKEN`** (empieza por `cv_`).
+> 7. Ve a tu panel de **Render.com**, abre la pestaña **Environment** de tu backend, y añade la variable:
+>    * **Key:** `BLOB_READ_WRITE_TOKEN`
+>    * **Value:** *(el token que copiaste de Vercel)*
+> 8. Guarda los cambios. Render reiniciará tu servidor y automáticamente todas las subidas de imágenes se guardarán de forma permanente en Vercel Blob. 
+> 
+> *Nota: Si no configuras esta variable, el servidor guardará las imágenes de forma local (útil para desarrollo local).*
 
 ### 3. Obtener la URL pública del Backend:
 1. Haz clic en **Create Web Service**.

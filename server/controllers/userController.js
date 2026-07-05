@@ -188,7 +188,7 @@ exports.uploadProfileImage = async (req, res) => {
             return res.status(400).json({ message: 'No se subió ninguna imagen' });
         }
 
-        const imageUrl = `/uploads/${req.file.filename}`;
+        const imageUrl = req.file.filename.startsWith('http') ? req.file.filename : `/uploads/${req.file.filename}`;
         
         // Opcional: Borrar la imagen anterior del servidor
         const [rows] = await pool.query('SELECT profile_image_url FROM users WHERE id = ?', [req.user.id]);

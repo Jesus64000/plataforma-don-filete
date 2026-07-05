@@ -2,15 +2,7 @@ const express = require('express');
 const router = express.Router();
 const configController = require('../controllers/configController');
 const authController = require('../controllers/authController');
-const multer = require('multer');
-const path = require('path');
-
-// Configuración de subida de imágenes
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, 'uploads/'),
-    filename: (req, file, cb) => cb(null, 'config_' + Date.now() + path.extname(file.originalname))
-});
-const upload = multer({ storage });
+const upload = require('../middlewares/upload');
 
 router.get('/', configController.getConfig);
 

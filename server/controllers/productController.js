@@ -28,7 +28,7 @@ exports.getAllProducts = async (req, res) => {
 exports.createProduct = async (req, res) => {
     const { name, description, price, category_id, is_featured, compare_price, is_active } = req.body;
     const unit_type = String(req.body.unit_type || req.body.unit || 'KG').toUpperCase();
-    const image_url = req.file ? `/uploads/${req.file.filename}` : null;
+    const image_url = req.file ? (req.file.filename.startsWith('http') ? req.file.filename : `/uploads/${req.file.filename}`) : null;
 
     try {
         // CORRECCIÓN DOCTOR: Asegurar que is_featured sea 0 si no se envía explícitamente "1"
@@ -58,7 +58,7 @@ exports.updateProduct = async (req, res) => {
         // Si suben foto nueva, necesitamos borrar la vieja primero
         let newImageUrl = null;
         if (req.file) {
-            newImageUrl = `/uploads/${req.file.filename}`;
+            newImageUrl = req.file.filename.startsWith('http') ? req.file.filename : `/uploads/${req.file.filename}`;
             
             // Buscar foto vieja para borrarla
             const [rows] = await pool.query('SELECT image_url FROM products WHERE id = ?', [id]);
