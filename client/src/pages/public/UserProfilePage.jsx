@@ -7,7 +7,8 @@ import { FaBoxOpen, FaUserEdit, FaSignOutAlt, FaMapMarkerAlt, FaPhone, FaIdCard,
 import Swal from 'sweetalert2';
 
 // Subcomponente: Cambiar Password
-const ChangePasswordForm = () => {
+const ChangePasswordForm = ({ email }) => {
+    const isCorporate = email && email.toLowerCase().endsWith('@donfilete.com');
     const [passData, setPassData] = useState({ current: '', new: '', confirm: '' });
     const [loading, setLoading] = useState(false);
 
@@ -41,6 +42,21 @@ const ChangePasswordForm = () => {
             setLoading(false);
         }
     };
+
+    if (isCorporate) {
+        return (
+            <div className="bg-brand-brown-dark/30 p-6 rounded-2xl border border-brand-brown-light/10 mt-6">
+                <h3 className="text-xl font-bold font-display text-white mb-4 flex items-center gap-2">
+                    <FaIdCard className="text-brand-orange" /> Seguridad
+                </h3>
+                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-center">
+                    <p className="text-red-400 font-bold text-sm leading-relaxed">
+                        Tu cuenta es corporativa. Por favor, contacta con tu administrador para realizar cualquier cambio de contraseña o seguridad.
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-brand-brown-dark/30 p-6 rounded-2xl border border-brand-brown-light/10 mt-6">
@@ -526,7 +542,7 @@ export const UserProfilePage = ({ user, onLogout, onBack, isAdminSection = false
                             </button>
                         </form>                        
                         {/* SECCIÓN SEGURIDAD */}
-                        <ChangePasswordForm />                    </div>
+                        <ChangePasswordForm email={user?.email} />                    </div>
                 )}
             </div>
         </div>

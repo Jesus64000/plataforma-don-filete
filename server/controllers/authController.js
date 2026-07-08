@@ -264,14 +264,18 @@ exports.changePassword = async (req, res) => {
     }
 
     try {
-        // 1. Buscar al usuario en la BD para obtener su hash actual
-        const [users] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+        // 1. Buscar al usuario en la BD para obtener su hash actual y email
+        const [users] = await pool.query('SELECT password_hash, email FROM users WHERE id = ?', [userId]);
         
         if (users.length === 0) {
             return res.status(404).json({ message: 'Usuario no encontrado' });
         }
 
         const user = users[0];
+
+        if (user.email && user.email.toLowerCase().endsWith('@donfilete.com')) {
+            return res.status(403).json({ message: 'Este es un usuario corporativo. Por favor contacta a tu administrador para cambiar la contraseña.' });
+        }
 
         // 2. Verificar que la contraseña actual ingresada sea correcta
         const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
