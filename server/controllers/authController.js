@@ -298,6 +298,9 @@ exports.changePassword = async (req, res) => {
 exports.forgotPassword = async (req, res) => {
     const { email } = req.body;
     try {
+        if (email && email.toLowerCase().endsWith('@donfilete.com')) {
+            return res.status(400).json({ message: 'Este es un correo corporativo. Por favor contacta a tu administrador para recuperar el acceso.' });
+        }
         const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
         if (users.length === 0) {
             return res.status(404).json({ message: 'No existe usuario con ese email' });

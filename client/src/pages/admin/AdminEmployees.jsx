@@ -91,9 +91,20 @@ export const AdminEmployees = () => {
         e.preventDefault();
         
         try {
+            const processedEmail = formData.email.trim() === '' 
+                ? '' 
+                : formData.email.includes('@donfilete.com') 
+                    ? formData.email.trim() 
+                    : `${formData.email.trim()}@donfilete.com`;
+
+            const payload = {
+                ...formData,
+                email: processedEmail
+            };
+
             if (editingEmployee) {
                 // Editar
-                await api.put(`/users/employees/${editingEmployee.id}`, formData);
+                await api.put(`/users/employees/${editingEmployee.id}`, payload);
                 Swal.fire({
                     title: 'Actualizado',
                     text: 'Datos actualizados correctamente.',
@@ -117,7 +128,7 @@ export const AdminEmployees = () => {
                     return;
                 }
                 
-                await api.post('/users/employees', formData);
+                await api.post('/users/employees', payload);
                 Swal.fire({
                     title: 'Creado',
                     text: 'Nuevo empleado registrado.',
@@ -257,15 +268,20 @@ export const AdminEmployees = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-brand-gray uppercase mb-2">Correo Electrónico</label>
-                                <input
-                                    type="email"
-                                    required
-                                    value={formData.email}
-                                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                                    className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-xl px-4 py-3 text-white focus:border-brand-orange focus:outline-none"
-                                    placeholder="juan@donfilete.com"
-                                />
+                                <label className="block text-xs font-bold text-brand-gray uppercase mb-2">Nombre de Usuario (Email Corporativo)</label>
+                                <div className="flex rounded-xl overflow-hidden border border-brand-brown-light/30 focus-within:border-brand-orange bg-brand-brown-dark">
+                                    <input
+                                        type="text"
+                                        required
+                                        value={formData.email.replace('@donfilete.com', '')}
+                                        onChange={(e) => setFormData({...formData, email: e.target.value.replace('@donfilete.com', '')})}
+                                        className="flex-1 bg-transparent px-4 py-3 text-white focus:outline-none"
+                                        placeholder="Ej. juan"
+                                    />
+                                    <span className="bg-brand-brown-light/30 px-4 py-3 text-brand-gray font-bold text-sm flex items-center border-l border-brand-brown-light/20">
+                                        @donfilete.com
+                                    </span>
+                                </div>
                             </div>
 
                             <div>
