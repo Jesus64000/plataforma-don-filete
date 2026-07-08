@@ -31,6 +31,10 @@ const validatePasswordStrength = (password) => {
 exports.register = async (req, res) => {
     const { full_name, email, password, role, ci } = req.body;
 
+    if (email && email.toLowerCase().endsWith('@donfilete.com')) {
+        return res.status(400).json({ message: 'No se permite registrar cuentas externas con el dominio corporativo @donfilete.com.' });
+    }
+
     // Validar contraseña
     const pwdError = validatePasswordStrength(password);
     if (pwdError) {

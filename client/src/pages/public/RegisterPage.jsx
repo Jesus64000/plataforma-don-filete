@@ -36,6 +36,11 @@ export const RegisterPage = ({ onRegisterAndLoginSuccess, onLoginClick, onBack }
         e.preventDefault();
         setError('');
 
+        if (formData.email && formData.email.toLowerCase().endsWith('@donfilete.com')) {
+            setError("No se permite registrar cuentas externas con el dominio corporativo @donfilete.com.");
+            return;
+        }
+
         const pwdError = validatePasswordStrength(formData.password);
         if (pwdError) {
             setError(pwdError);
