@@ -51,6 +51,13 @@ async function importDb() {
 
   const sql = fs.readFileSync(sqlPath, 'utf8');
   
+  try {
+    console.log('⏳ Desactivando validación temporal de claves primarias (Aiven)...');
+    await connection.query('SET SESSION sql_require_primary_key = 0;');
+  } catch (err) {
+    console.log('⚠️ No se pudo desactivar sql_require_primary_key, continuando...', err.message);
+  }
+  
   console.log('⏳ Ejecutando la importación de datos (esto tomará unos segundos)...');
   await connection.query(sql);
   

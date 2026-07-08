@@ -4,9 +4,12 @@ import { FaPlus, FaEdit, FaTrash, FaSearch, FaTimes, FaCamera, FaStar, FaList, F
 import { usePagination } from '../../hooks/usePagination';
 import { useCurrency } from '../../context/CurrencyContext';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import Swal from 'sweetalert2';
+import { useConfig } from '../../context/ConfigContext';
 
 export const AdminProducts = ({ onBack, user }) => {
     const { formatPrice } = useCurrency();
+    const { config } = useConfig();
     const isFullAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -152,9 +155,85 @@ export const AdminProducts = ({ onBack, user }) => {
 
     // CAMBIAR STOCK (Switch)
     const toggleStock = async (product) => {
-        const newStatus = product.stock_status === 'AVAILABLE' ? 'OUT_OF_STOCK' : 'AVAILABLE';
-        await api.patch(`/products/${product.id}/stock`, { status: newStatus });
-        fetchProducts();
+        const isCurrentAvailable = product.stock_status === 'AVAILABLE';
+        const newStatus = isCurrentAvailable ? 'OUT_OF_STOCK' : 'AVAILABLE';
+        
+        const titleText = isCurrentAvailable ? '¿Marcar como Agotado?' : '¿Marcar como Disponible?';
+        const descriptionText = isCurrentAvailable 
+            ? `El producto "${product.name}" dejará de estar disponible para la compra en la tienda.` 
+            : `El producto "${product.name}" volverá a estar disponible para la venta en el catálogo.`;
+        const confirmBtnText = isCurrentAvailable ? 'Sí, agotar' : 'Sí, activar';
+        
+        // Obtener color de marca personalizado o usar naranja por defecto (#FF6B00)
+        const accentColor = config?.hero_badge_color || '#FF6B00';
+        // Para "Agotar" usamos rojo de advertencia, para "Disponible" el color de la marca
+        const confirmBtnColor = isCurrentAvailable ? '#EF4444' : accentColor;
+        const iconType = isCurrentAvailable ? 'warning' : 'question';
+        const iconColor = isCurrentAvailable ? '#EF4444' : accentColor;
+
+        const result = await Swal.fire({
+            title: titleText,
+            text: descriptionText,
+            icon: iconType,
+            iconColor: iconColor,
+            showCancelButton: true,
+            confirmButtonText: confirmBtnText,
+            cancelButtonText: 'Cancelar',
+            background: '#2A1B12', // brand.brown.DEFAULT
+            color: '#F3F4F6', // brand.white
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                title: 'text-2xl font-display font-bold text-white mb-2',
+                htmlContainer: 'text-brand-gray text-base mb-4',
+                confirmButton: 'px-8 py-3 rounded-xl font-bold text-white shadow-lg hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6'
+            },
+            didOpen: () => {
+                const confirmBtn = Swal.getConfirmButton();
+                if (confirmBtn) {
+                    confirmBtn.style.backgroundColor = confirmBtnColor;
+                }
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            await api.patch(`/products/${product.id}/stock`, { status: newStatus });
+            fetchProducts();
+            
+            Swal.fire({
+                title: '¡Actualizado!',
+                text: `El producto ahora está ${newStatus === 'AVAILABLE' ? 'Disponible' : 'Agotado'}.`,
+                icon: 'success',
+                iconColor: '#22c55e',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2',
+                    htmlContainer: 'text-brand-gray text-sm'
+                }
+            });
+        } catch (error) {
+            console.error(error);
+            Swal.fire({
+                title: 'Error',
+                text: 'No se pudo cambiar el estado del stock.',
+                icon: 'error',
+                iconColor: '#ef4444',
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2'
+                }
+            });
+        }
     };
 
     const filteredProducts = products.filter(p => {
