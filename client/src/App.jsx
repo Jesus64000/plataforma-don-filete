@@ -618,7 +618,7 @@ const MainContent = () => {
                     else setView(page);
                 }}
             >
-                <AdminOrders />
+                <AdminOrders user={currentUser} />
             </AdminLayout>
         );
     } else if (view === 'admin-customers' && (currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN')) {
