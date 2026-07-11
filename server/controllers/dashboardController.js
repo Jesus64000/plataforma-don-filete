@@ -63,9 +63,12 @@ exports.getDashboardStats = async (req, res) => {
         // 4. LISTA DE ATENCIÓN INMEDIATA (Activos)
         // Traemos PENDING y CONFIRMED.
         const [activeOrders] = await pool.query(
-            `SELECT o.*, u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone
+            `SELECT o.*, 
+                    u.full_name as buyer_name, u.email as buyer_email, u.phone as buyer_phone,
+                    emp.full_name as handler_name
              FROM orders o
              LEFT JOIN users u ON o.user_id = u.id
+             LEFT JOIN users emp ON o.assigned_to = emp.id
              WHERE o.status IN ('PENDING', 'CONFIRMED') 
              ORDER BY o.created_at ASC` 
         );

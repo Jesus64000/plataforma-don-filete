@@ -128,6 +128,113 @@ export const AdminDashboard = ({ user, onNavigate }) => {
         }
     };
 
+    // Acción para reclamar pedido
+    const handleClaimOrder = async (order) => {
+        try {
+            const res = await api.patch(`/orders/${order.id}/claim`);
+            Swal.fire({
+                title: '¡Asignado!',
+                text: res.data.message || 'Pedido asignado con éxito.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
+            fetchStats(true);
+            if (selectedOrder?.id === order.id) {
+                setSelectedOrder(prev => ({ 
+                    ...prev, 
+                    assigned_to: user?.id, 
+                    handler_name: user?.full_name || 'Yo', 
+                    status: 'CONFIRMED' 
+                }));
+            }
+        } catch (error) {
+            console.error(error);
+            Swal.fire({
+                title: 'Error',
+                text: error.response?.data?.message || 'No se pudo tomar el pedido.',
+                icon: 'error',
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
+        }
+    };
+
+    // Acción para liberar asignación de pedido
+    const handleReleaseOrder = async (order) => {
+        const result = await Swal.fire({
+            title: '¿Liberar pedido?',
+            text: 'El pedido volverá a estar disponible para el resto del equipo.',
+            icon: 'question',
+            iconColor: '#e0592a',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, liberar',
+            cancelButtonText: 'Cancelar',
+            background: '#2D221E',
+            color: '#F8F1ED',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                title: 'text-2xl font-display font-bold text-white mb-2',
+                htmlContainer: 'text-brand-gray text-base mb-4',
+                confirmButton: 'bg-gradient-to-r from-brand-orange to-orange-600 px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-orange-500/30 hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6'
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await api.patch(`/orders/${order.id}/release`);
+            Swal.fire({
+                title: '¡Pedido Liberado!',
+                text: res.data.message || 'El pedido ha sido liberado.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
+            fetchStats(true);
+            if (selectedOrder?.id === order.id) {
+                setSelectedOrder(prev => ({ 
+                    ...prev, 
+                    assigned_to: null, 
+                    handler_name: null, 
+                    status: prev.status === 'CONFIRMED' ? 'PENDING' : prev.status 
+                }));
+            }
+        } catch (error) {
+            console.error(error);
+            Swal.fire({
+                title: 'Error',
+                text: error.response?.data?.message || 'No se pudo liberar el pedido.',
+                icon: 'error',
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
+        }
+    };
+
     const showIncomeInfo = () => {
         Swal.fire({
             title: 'Información de Ingresos',
@@ -500,39 +607,86 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             </div>
                         </div>
 
-                        <div className="space-y-3 border-t border-brand-brown-light/20 pt-6">
-                            <h4 className="text-xs font-bold text-brand-gray uppercase tracking-wider mb-2">Gestionar Estado</h4>
-                            <select
-                                value={selectedOrder.status}
-                                onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
-                                disabled={selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CANCELLED'}
-                                className={`w-full p-3 rounded-xl text-sm font-bold border outline-none appearance-none cursor-pointer transition-all
-                                    ${selectedOrder.status === 'PENDING' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' : ''}
-                                    ${selectedOrder.status === 'CONFIRMED' ? 'bg-blue-500/10 text-blue-500 border-blue-500/30' : ''}
-                                    ${selectedOrder.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500 border-green-500/30 cursor-not-allowed' : ''}
-                                    ${selectedOrder.status === 'CANCELLED' ? 'bg-red-500/10 text-red-500 border-red-500/30 cursor-not-allowed' : ''}
-                                `}
-                            >
-                                {selectedOrder.status === 'PENDING' && (
-                                    <>
-                                        <option value="PENDING" className="bg-brand-brown">🕒 Pendiente</option>
-                                        <option value="CONFIRMED" className="bg-brand-brown">✅ Confirmar Pedido</option>
-                                        <option value="CANCELLED" className="bg-brand-brown">❌ Cancelar Pedido</option>
-                                    </>
-                                )}
-
-                                {selectedOrder.status === 'CONFIRMED' && (
-                                    <>
-                                        <option value="CONFIRMED" className="bg-brand-brown text-blue-500">🔵 Confirmado</option>
-                                        <option value="COMPLETED" className="bg-brand-brown text-green-500">🏠 Marcar como Entregado</option>
-                                        <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelar Pedido</option>
-                                    </>
-                                )}
-
-                                {selectedOrder.status === 'COMPLETED' && <option value="COMPLETED" className="bg-brand-brown text-green-500">📦 Entregado</option>}
-                                {selectedOrder.status === 'CANCELLED' && <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelado</option>}
-                            </select>
+                        {/* SECCIÓN DE ASIGNACIÓN EN DETALLE */}
+                        <div className="mb-4 bg-brand-brown-dark/50 p-4 rounded-xl border border-brand-brown-light/20 mt-4">
+                            <span className="block text-xs font-bold text-brand-gray uppercase mb-2">Asignación de Preparación</span>
+                            {selectedOrder.assigned_to ? (
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-sm font-bold text-white flex items-center gap-1.5">
+                                            👤 Atendido por: <span className="text-brand-orange">{selectedOrder.handler_name}</span>
+                                        </span>
+                                        {(selectedOrder.assigned_to === user?.id || user?.role === 'ADMIN' || user?.role === 'OWNER') && (selectedOrder.status !== 'COMPLETED' && selectedOrder.status !== 'CANCELLED') && (
+                                            <button
+                                                onClick={() => handleReleaseOrder(selectedOrder)}
+                                                className="text-xs bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-2 py-1 rounded transition-colors"
+                                            >
+                                                Liberar
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm text-yellow-500 font-bold">🔓 Disponible</span>
+                                    {selectedOrder.status === 'PENDING' && (
+                                        <button
+                                            onClick={() => handleClaimOrder(selectedOrder)}
+                                            className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition-all"
+                                        >
+                                            Tomar Pedido
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </div>
+
+                        {(() => {
+                            const isAllowedToChangeStatus = 
+                                user?.role === 'ADMIN' || 
+                                user?.role === 'OWNER' || 
+                                (selectedOrder.assigned_to === user?.id);
+
+                            return (
+                                <div className="space-y-3 border-t border-brand-brown-light/20 pt-6">
+                                    <h4 className="text-xs font-bold text-brand-gray uppercase tracking-wider mb-2">Gestionar Estado</h4>
+                                    <select
+                                        value={selectedOrder.status}
+                                        onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
+                                        disabled={selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CANCELLED' || !isAllowedToChangeStatus}
+                                        className={`w-full p-3 rounded-xl text-sm font-bold border outline-none appearance-none cursor-pointer transition-all
+                                            ${!isAllowedToChangeStatus ? 'opacity-50 cursor-not-allowed bg-brand-brown-dark/30 text-brand-gray' : ''}
+                                            ${selectedOrder.status === 'PENDING' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' : ''}
+                                            ${selectedOrder.status === 'CONFIRMED' ? 'bg-blue-500/10 text-blue-500 border-blue-500/30' : ''}
+                                            ${selectedOrder.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500 border-green-500/30' : ''}
+                                            ${selectedOrder.status === 'CANCELLED' ? 'bg-red-500/10 text-red-500 border-red-500/30' : ''}
+                                        `}
+                                    >
+                                        {selectedOrder.status === 'PENDING' && (
+                                            <>
+                                                <option value="PENDING" className="bg-brand-brown">🕒 Pendiente</option>
+                                                <option value="CONFIRMED" className="bg-brand-brown">✅ Confirmar Pedido</option>
+                                                <option value="CANCELLED" className="bg-brand-brown">❌ Cancelar Pedido</option>
+                                            </>
+                                        )}
+
+                                        {selectedOrder.status === 'CONFIRMED' && (
+                                            <>
+                                                <option value="CONFIRMED" className="bg-brand-brown text-blue-500">🔵 Confirmado</option>
+                                                <option value="COMPLETED" className="bg-brand-brown text-green-500">🏠 Marcar como Entregado</option>
+                                                <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelar Pedido</option>
+                                            </>
+                                        )}
+
+                                        {selectedOrder.status === 'COMPLETED' && <option value="COMPLETED" className="bg-brand-brown text-green-500">📦 Entregado</option>}
+                                        {selectedOrder.status === 'CANCELLED' && <option value="CANCELLED" className="bg-brand-brown text-red-500">❌ Cancelado</option>}
+                                    </select>
+                                    {!isAllowedToChangeStatus && selectedOrder.status !== 'COMPLETED' && selectedOrder.status !== 'CANCELLED' && (
+                                        <p className="text-[10px] text-yellow-500 mt-1 italic">⚠️ Debes tomar este pedido para poder cambiar su estado.</p>
+                                    )}
+                                </div>
+                            );
+                        })()}
                     </div>
                 </div>
             )}
@@ -628,13 +782,14 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                     <th className="px-6 py-3">Orden</th>
                                     <th className="px-6 py-3">Entrega</th>
                                     <th className="px-6 py-3">Estado</th>
+                                    <th className="px-6 py-3">Atendido Por</th>
                                     <th className="px-6 py-3"></th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-brand-brown-light/10">
                                 {stats.activeOrders?.length === 0 ? (
                                     <tr>
-                                        <td colSpan="4" className="px-6 py-12 text-center text-brand-gray opacity-50">
+                                        <td colSpan="5" className="px-6 py-12 text-center text-brand-gray opacity-50">
                                             <div className="flex flex-col items-center">
                                                 <FaCheckCircle className="text-4xl mb-2 text-green-500/50" />
                                                 <span>¡Todo al día! Nada pendiente.</span>
@@ -662,13 +817,42 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                 'text-red-500 border-red-500/20 bg-red-500/10'
             }`}>{order.status === 'COMPLETED' ? 'ENTREGADO' : order.status === 'PENDING' ? 'PENDIENTE' : order.status === 'CONFIRMED' ? 'CONFIRMADO' : 'CANCELADO'}</span>
                                             </td>
+                                            <td className="px-6 py-4 text-xs font-bold">
+                                                {order.handler_name ? (
+                                                    <span className="text-brand-orange bg-brand-orange/10 px-2 py-1 rounded-full border border-brand-orange/20 whitespace-nowrap">
+                                                        👤 {order.handler_name}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-yellow-500 bg-yellow-500/10 px-2 py-1 rounded-full border border-yellow-500/20 whitespace-nowrap">
+                                                        🔓 Disponible
+                                                    </span>
+                                                )}
+                                            </td>
                                             <td className="px-6 py-4 text-right">
-                                                <button 
-                                                    onClick={(e) => { e.stopPropagation(); handleViewDetails(order); }} 
-                                                    className="text-brand-orange hover:text-white text-xs font-bold border border-brand-orange/30 px-3 py-1 rounded-lg hover:bg-brand-orange transition-colors"
-                                                >
-                                                    Gestionar
-                                                </button>
+                                                <div className="flex gap-2 justify-end items-center" onClick={(e) => e.stopPropagation()}>
+                                                    <button 
+                                                        onClick={() => handleViewDetails(order)} 
+                                                        className="text-brand-orange hover:text-white text-xs font-bold border border-brand-orange/30 px-3 py-1 rounded-lg hover:bg-brand-orange transition-colors"
+                                                    >
+                                                        Gestionar
+                                                    </button>
+                                                    {order.status === 'PENDING' && order.assigned_to === null && (
+                                                        <button 
+                                                            onClick={() => handleClaimOrder(order)}
+                                                            className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-lg shadow transition-colors"
+                                                        >
+                                                            Tomar
+                                                        </button>
+                                                    )}
+                                                    {order.assigned_to !== null && (order.assigned_to === user?.id || user?.role === 'ADMIN' || user?.role === 'OWNER') && order.status !== 'COMPLETED' && order.status !== 'CANCELLED' && (
+                                                        <button 
+                                                            onClick={() => handleReleaseOrder(order)}
+                                                            className="bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition-all"
+                                                        >
+                                                            Liberar
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))
