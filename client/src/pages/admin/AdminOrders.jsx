@@ -14,6 +14,7 @@ export const AdminOrders = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [orderItems, setOrderItems] = useState([]);
+    const [orderHistory, setOrderHistory] = useState([]);
     const [activeTab, setActiveTab] = useState(user?.role === 'EMPLOYEE' ? 'available' : 'all');
     
     // Estados para filtros
@@ -56,9 +57,17 @@ export const AdminOrders = ({ user }) => {
 
     const handleViewDetails = async (order) => {
         setSelectedOrder(order);
+        setOrderHistory([]);
         try {
-            const res = await api.get(`/orders/${order.id}/items`);
-            setOrderItems(res.data);
+            const [itemsRes, historyRes] = await Promise.all([
+                api.get(`/orders/${order.id}/items`),
+                api.get(`/orders/${order.id}/history`).catch(err => {
+                    console.error("No history available:", err);
+                    return { data: [] };
+                })
+            ]);
+            setOrderItems(itemsRes.data);
+            setOrderHistory(historyRes.data);
         } catch (error) { console.error(error); }
     };
 
@@ -88,8 +97,21 @@ export const AdminOrders = ({ user }) => {
 
         try {
             await api.patch(`/orders/${id}`, { status: newStatus });
-            setOrders(prev => prev.map(o => o.id === id ? { ...o, status: newStatus } : o));
-            if (selectedOrder?.id === id) setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+            await fetchOrders(true);
+            
+            if (selectedOrder?.id === id) {
+                const historyRes = await api.get(`/orders/${id}/history`).catch(() => ({ data: [] }));
+                setOrderHistory(historyRes.data);
+                
+                const itemsRes = await api.get(`/orders/${id}/items`);
+                setOrderItems(itemsRes.data);
+                
+                setOrders(prev => {
+                    const updated = prev.find(o => o.id === id);
+                    if (updated) setSelectedOrder(updated);
+                    return prev;
+                });
+            }
             
             Swal.fire({
                 title: '¡Actualizado!',
@@ -123,7 +145,12 @@ export const AdminOrders = ({ user }) => {
             return orders.filter(o => o.assigned_to === null && o.status === 'PENDING');
         }
         if (activeTab === 'mine') {
-            return orders.filter(o => o.assigned_to === user?.id && o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
+            const isAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
+            if (isAdmin) {
+                return orders.filter(o => o.assigned_to !== null && o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
+            } else {
+                return orders.filter(o => o.assigned_to === user?.id && o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
+            }
         }
         return orders;
     };
@@ -153,8 +180,10 @@ export const AdminOrders = ({ user }) => {
                     title: 'text-xl font-display font-bold text-white',
                 }
             });
-            fetchOrders(true);
+            await fetchOrders(true);
             if (selectedOrder?.id === order.id) {
+                const historyRes = await api.get(`/orders/${order.id}/history`).catch(() => ({ data: [] }));
+                setOrderHistory(historyRes.data);
                 setSelectedOrder(prev => ({ 
                     ...prev, 
                     assigned_to: user?.id, 
@@ -218,8 +247,10 @@ export const AdminOrders = ({ user }) => {
                     title: 'text-xl font-display font-bold text-white',
                 }
             });
-            fetchOrders(true);
+            await fetchOrders(true);
             if (selectedOrder?.id === order.id) {
+                const historyRes = await api.get(`/orders/${order.id}/history`).catch(() => ({ data: [] }));
+                setOrderHistory(historyRes.data);
                 setSelectedOrder(prev => ({ 
                     ...prev, 
                     assigned_to: null, 
@@ -395,7 +426,10 @@ export const AdminOrders = ({ user }) => {
                     onClick={() => setActiveTab('mine')}
                     className={`px-4 py-2 font-display font-bold text-sm rounded-lg transition-all ${activeTab === 'mine' ? 'bg-brand-orange text-white shadow-md' : 'text-brand-gray hover:text-white bg-brand-brown/50 border border-brand-brown-light/15'}`}
                 >
-                    Mis Pedidos en Proceso ({orders.filter(o => o.assigned_to === user?.id && o.status !== 'COMPLETED' && o.status !== 'CANCELLED').length})
+                    {user?.role === 'ADMIN' || user?.role === 'OWNER' 
+                        ? `En Proceso (${orders.filter(o => o.assigned_to !== null && o.status !== 'COMPLETED' && o.status !== 'CANCELLED').length})`
+                        : `Mis Pedidos en Proceso (${orders.filter(o => o.assigned_to === user?.id && o.status !== 'COMPLETED' && o.status !== 'CANCELLED').length})`
+                    }
                 </button>
             </div>
 
@@ -839,10 +873,44 @@ export const AdminOrders = ({ user }) => {
                             })()}
                             
                             {selectedOrder.receiver_phone && (
-                                <a href={`https://wa.me/${selectedOrder.receiver_phone}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-green-500 text-sm hover:underline w-full text-center">
+                                <a href={`https://wa.me/${selectedOrder.receiver_phone}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-green-500 text-sm hover:underline w-full text-center mb-6">
                                     <FaWhatsapp /> Contactar por WhatsApp
                                 </a>
                             )}
+
+                            {/* HISTORIAL Y SEGUIMIENTO (TIMELINE DE EVENTOS) */}
+                            <div className="border-t border-brand-brown-light/20 pt-6 mt-6">
+                                <h4 className="text-xs font-bold text-brand-gray uppercase tracking-wider mb-4">Historial de Seguimiento</h4>
+                                {orderHistory && orderHistory.length > 0 ? (
+                                    <div className="relative pl-6 border-l border-brand-orange/30 space-y-6 ml-2">
+                                        {orderHistory.map((event) => {
+                                            let iconColor = 'bg-brand-gray/30 text-brand-gray';
+                                            if (event.action === 'CREACION') iconColor = 'bg-yellow-500/20 text-yellow-500';
+                                            if (event.action === 'ASIGNACION') iconColor = 'bg-brand-orange/20 text-brand-orange';
+                                            if (event.action === 'CAMBIO_ESTADO') iconColor = 'bg-blue-500/20 text-blue-500';
+                                            if (event.action === 'LIBERACION') iconColor = 'bg-red-500/20 text-red-500';
+
+                                            return (
+                                                <div key={event.id} className="relative group">
+                                                    {/* Punto del Timeline */}
+                                                    <span className={`absolute -left-[31px] top-1.5 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-brand-brown ${iconColor}`}>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                                                    </span>
+                                                    <div className="text-xs">
+                                                        <p className="font-bold text-white mb-0.5">{event.description}</p>
+                                                        <div className="flex justify-between items-center text-[10px] text-brand-gray mt-1">
+                                                            <span>Por: <span className="text-brand-orange">{event.user_name || 'Sistema/Cliente'}</span></span>
+                                                            <span>{new Date(event.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-brand-gray italic">Cargando historial...</p>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}

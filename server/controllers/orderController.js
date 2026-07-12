@@ -49,6 +49,12 @@ exports.createOrder = async (req, res) => {
             [itemValues]
         );
 
+        // C. Registrar en la bitácora de historial
+        await connection.query(
+            'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, "CREACION", ?)',
+            [orderId, user_id, `Pedido registrado por el cliente ${receiver_name}`]
+        );
+
         await connection.commit();
         res.status(201).json({ message: 'Orden registrada ✅', orderId });
 
@@ -127,11 +133,43 @@ exports.getOrderDetails = async (req, res) => {
 // 4. CAMBIAR ESTADO
 exports.updateStatus = async (req, res) => {
     const { id } = req.params;
-    const { status } = req.body; // 'CONFIRMED', 'DELIVERED', etc.
+    const { status } = req.body; // 'CONFIRMED', 'COMPLETED', 'CANCELLED', etc.
+    const userId = req.user.id;
+    const userName = req.user.full_name || 'Personal';
+
     try {
-        await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
-        res.json({ message: 'Estado actualizado' });
+        // 1. Obtener datos actuales del pedido
+        const [orderRows] = await pool.query('SELECT status, assigned_to, order_code FROM orders WHERE id = ?', [id]);
+        if (orderRows.length === 0) {
+            return res.status(404).json({ message: 'Pedido no encontrado.' });
+        }
+        const order = orderRows[0];
+        const oldStatus = order.status;
+        let assignedTo = order.assigned_to;
+
+        // 2. Si no está asignado y se está confirmando o completando, auto-asignar al usuario actual
+        if (!assignedTo && (status === 'CONFIRMED' || status === 'COMPLETED')) {
+            assignedTo = userId;
+            await pool.query('UPDATE orders SET status = ?, assigned_to = ? WHERE id = ?', [status, userId, id]);
+            
+            // Registrar asignación implícita
+            await pool.query(
+                'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+                [id, userId, 'ASIGNACION', `Asignado automáticamente al cambiar estado a ${status}`]
+            );
+        } else {
+            await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+        }
+
+        // 3. Registrar el cambio de estado en la bitácora de historial
+        await pool.query(
+            'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+            [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${oldStatus} a ${status}`]
+        );
+
+        res.json({ message: 'Estado del pedido actualizado.' });
     } catch (error) {
+        console.error('Error in updateStatus:', error);
         res.status(500).json({ error: error.message });
     }
 };
@@ -181,6 +219,17 @@ exports.claimOrder = async (req, res) => {
             [employeeId, 'CONFIRMED', id]
         );
 
+        // Registrar en la bitácora
+        const employeeName = req.user.full_name || 'Empleado';
+        await pool.query(
+            'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+            [id, employeeId, 'ASIGNACION', `Tomado para preparación por ${employeeName}`]
+        );
+        await pool.query(
+            'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+            [id, employeeId, 'CAMBIO_ESTADO', `Estado actualizado de PENDING a CONFIRMED`]
+        );
+
         res.json({ message: 'Pedido asignado con éxito. ¡A preparar! 🥩' });
 
     } catch (error) {
@@ -218,6 +267,20 @@ exports.releaseOrder = async (req, res) => {
             'UPDATE orders SET assigned_to = NULL, status = ? WHERE id = ?',
             [nextStatus, id]
         );
+
+        // Registrar en la bitácora
+        const userName = req.user.full_name || 'Personal';
+        await pool.query(
+            'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+            [id, userId, 'LIBERACION', `Liberado por ${userName}`]
+        );
+
+        if (order.status !== nextStatus) {
+            await pool.query(
+                'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
+                [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${order.status} a ${nextStatus}`]
+            );
+        }
 
         res.json({ message: 'Pedido liberado correctamente. Volverá a estar disponible para el equipo. 🔓' });
 
