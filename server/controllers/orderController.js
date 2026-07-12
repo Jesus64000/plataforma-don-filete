@@ -1,5 +1,15 @@
 const pool = require('../config/db');
 
+const translateStatus = (status) => {
+    switch (status) {
+        case 'PENDING': return 'PENDIENTE';
+        case 'CONFIRMED': return 'CONFIRMADO';
+        case 'COMPLETED': return 'ENTREGADO';
+        case 'CANCELLED': return 'CANCELADO';
+        default: return status;
+    }
+};
+
 // 1. CREAR ORDEN (Se llamará desde el Checkout)
 exports.createOrder = async (req, res) => {
     // Obtenemos el user_id de forma segura desde el token validado
@@ -155,7 +165,7 @@ exports.updateStatus = async (req, res) => {
             // Registrar asignación implícita
             await pool.query(
                 'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
-                [id, userId, 'ASIGNACION', `Asignado automáticamente al cambiar estado a ${status}`]
+                [id, userId, 'ASIGNACION', `Asignado automáticamente al cambiar estado a ${translateStatus(status)}`]
             );
         } else {
             await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
@@ -164,7 +174,7 @@ exports.updateStatus = async (req, res) => {
         // 3. Registrar el cambio de estado en la bitácora de historial
         await pool.query(
             'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
-            [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${oldStatus} a ${status}`]
+            [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${translateStatus(oldStatus)} a ${translateStatus(status)}`]
         );
 
         res.json({ message: 'Estado del pedido actualizado.' });
@@ -227,7 +237,7 @@ exports.claimOrder = async (req, res) => {
         );
         await pool.query(
             'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
-            [id, employeeId, 'CAMBIO_ESTADO', `Estado actualizado de PENDING a CONFIRMED`]
+            [id, employeeId, 'CAMBIO_ESTADO', `Estado actualizado de PENDIENTE a CONFIRMADO`]
         );
 
         res.json({ message: 'Pedido asignado con éxito. ¡A preparar! 🥩' });
@@ -278,7 +288,7 @@ exports.releaseOrder = async (req, res) => {
         if (order.status !== nextStatus) {
             await pool.query(
                 'INSERT INTO order_history (order_id, user_id, action, description) VALUES (?, ?, ?, ?)',
-                [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${order.status} a ${nextStatus}`]
+                [id, userId, 'CAMBIO_ESTADO', `Estado actualizado de ${translateStatus(order.status)} a ${translateStatus(nextStatus)}`]
             );
         }
 

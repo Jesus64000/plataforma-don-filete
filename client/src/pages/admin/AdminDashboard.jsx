@@ -742,7 +742,14 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
                                                 </span>
                                                 <div className="text-xs">
-                                                    <p className="font-bold text-white mb-0.5">{event.description}</p>
+                                                    <p className="font-bold text-white mb-0.5">
+                                                        {event.description
+                                                            ?.replace(/\bPENDING\b/g, 'PENDIENTE')
+                                                            ?.replace(/\bCONFIRMED\b/g, 'CONFIRMADO')
+                                                            ?.replace(/\bCOMPLETED\b/g, 'ENTREGADO')
+                                                            ?.replace(/\bCANCELLED\b/g, 'CANCELADO')
+                                                        }
+                                                    </p>
                                                     <div className="flex justify-between items-center text-[10px] text-brand-gray mt-1">
                                                         <span>Por: <span className="text-brand-orange">{event.user_name || 'Sistema/Cliente'}</span></span>
                                                         <span>{new Date(event.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>

@@ -115,7 +115,7 @@ export const AdminLayout = ({ children, activeTab, onNavigate, onLogout, onGoToC
         const fetchPendingOrders = async () => {
             try {
                 const res = await api.get('/dashboard', { params: { period: 'today' } }); 
-                if (res.data && res.data.pendingOrders) {
+                if (res.data && res.data.pendingOrders !== undefined) {
                     setPendingCount(res.data.pendingOrders);
                 }
             } catch (error) {

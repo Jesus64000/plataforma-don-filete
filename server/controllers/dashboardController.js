@@ -49,9 +49,18 @@ exports.getDashboardStats = async (req, res) => {
         const totalSales = salesRes[0].total || 0;
 
         // 2. Conteo Pendientes (KPI)
-        const [pendingRes] = await pool.query(
-            "SELECT COUNT(*) as count FROM orders WHERE status = 'PENDING'"
-        );
+        const userId = req.user.id;
+        const userRole = req.user.role ? req.user.role.toUpperCase() : '';
+        const isAdmin = userRole === 'ADMIN' || userRole === 'OWNER';
+
+        let pendingQuery = "SELECT COUNT(*) as count FROM orders WHERE status = 'PENDING'";
+        let pendingParams = [];
+        if (!isAdmin) {
+            pendingQuery += " AND (assigned_to IS NULL OR assigned_to = ?)";
+            pendingParams.push(userId);
+        }
+
+        const [pendingRes] = await pool.query(pendingQuery, pendingParams);
         const pendingOrders = pendingRes[0].count; // MySQL devuelve BigInt a veces, cuidado
 
         // 3. Conteo Stock Bajo (KPI)
