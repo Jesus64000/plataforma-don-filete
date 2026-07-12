@@ -108,6 +108,44 @@ export const AdminProducts = ({ onBack, user }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         
+        const selectedCategoryName = categories.find(c => Number(c.id) === Number(formData.category_id))?.name || 'General';
+        const accentColor = config?.hero_badge_color || '#FF6B00';
+
+        const result = await Swal.fire({
+            title: 'Verificar Datos del Producto',
+            html: `
+                <div class="text-left space-y-3 bg-brand-brown-dark/50 p-4 rounded-xl border border-brand-brown-light/20 text-sm">
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Nombre del Producto:</strong> <span class="text-white font-bold text-base">${formData.name}</span></p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Precio:</strong> <span class="text-white font-bold text-base">${formatPrice(formData.price)}</span></p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Categoría:</strong> <span class="text-brand-orange font-bold text-sm">${selectedCategoryName}</span></p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Unidad de Venta:</strong> <span class="text-white font-medium">${formData.unit_type === 'KG' ? 'Venta por Kilogramo (KG)' : 'Venta por Unidad (UNIDAD)'}</span></p>
+                    <div class="flex gap-4 mt-3 pt-2 border-t border-brand-brown-light/10">
+                        <div><strong class="text-brand-gray uppercase text-[9px] block">Destacado:</strong> <span class="${formData.is_featured ? 'text-green-400' : 'text-gray-400'} font-bold">${formData.is_featured ? 'Sí' : 'No'}</span></div>
+                        <div><strong class="text-brand-gray uppercase text-[9px] block">Estado:</strong> <span class="${formData.is_active ? 'text-green-400' : 'text-red-400'} font-bold">${formData.is_active ? 'Activo' : 'Inactivo'}</span></div>
+                    </div>
+                </div>
+                <p class="text-brand-gray text-xs mt-4 text-center">¿Todos los datos son correctos para proceder?</p>
+            `,
+            icon: 'question',
+            iconColor: accentColor,
+            showCancelButton: true,
+            confirmButtonText: 'Sí, Guardar',
+            cancelButtonText: 'Cancelar y Corregir',
+            background: '#2D221E',
+            color: '#F8F1ED',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95 max-w-md',
+                title: 'text-2xl font-display font-bold text-white mb-4 text-center',
+                htmlContainer: 'text-left text-brand-gray',
+                confirmButton: 'bg-gradient-to-r from-brand-orange to-orange-600 px-8 py-3 rounded-xl font-bold text-white shadow-lg shadow-orange-500/30 hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6 flex justify-center w-full'
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
         // Usamos FormData porque enviamos Archivos
         const data = new FormData();
         data.append('name', formData.name);
@@ -132,8 +170,33 @@ export const AdminProducts = ({ onBack, user }) => {
             }
             setShowModal(false);
             fetchProducts(); // Recargar tabla
+            
+            // SweetAlert de Éxito
+            Swal.fire({
+                title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
+                text: 'Los cambios se han guardado con éxito.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
         } catch (error) {
-            alert("Error al guardar");
+            Swal.fire({
+                title: 'Error',
+                text: 'Hubo un problema al guardar el producto.',
+                icon: 'error',
+                background: '#2D221E',
+                color: '#F8F1ED',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white',
+                }
+            });
         }
     };
 
