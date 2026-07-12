@@ -7,6 +7,9 @@ import { resolveImageUrl } from '../../utils/imageUrl';
 import Swal from 'sweetalert2';
 import { useConfig } from '../../context/ConfigContext';
 
+// Configuración de categorías de productos cárnicos (se venderán estrictamente por KG)
+const MEAT_CATEGORIES = ['Res', 'Pollo', 'Cerdo'];
+
 export const AdminProducts = ({ onBack, user }) => {
     const { formatPrice } = useCurrency();
     const { config } = useConfig();
@@ -54,10 +57,26 @@ export const AdminProducts = ({ onBack, user }) => {
         }).catch(err => console.error(err));
     }, []);
 
+    // Determinar si una categoría es cárnica
+    const isMeatCategory = (categoryId) => {
+        const cat = categories.find(c => Number(c.id) === Number(categoryId));
+        if (!cat) return false;
+        return MEAT_CATEGORIES.some(meatCat => meatCat.toLowerCase() === cat.name.trim().toLowerCase());
+    };
+
     // Manejar inputs del formulario
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData({ ...formData, [name]: value });
+        if (name === 'category_id') {
+            const isMeat = isMeatCategory(value);
+            setFormData(prev => ({
+                ...prev,
+                category_id: value,
+                unit_type: isMeat ? 'KG' : prev.unit_type
+            }));
+        } else {
+            setFormData(prev => ({ ...prev, [name]: value }));
+        }
     };
 
     // Manejar subida de archivo
@@ -551,7 +570,13 @@ export const AdminProducts = ({ onBack, user }) => {
                             
                             <div className="grid grid-cols-2 gap-4">
                                 <input name="price" type="number" step="0.01" value={formData.price} onChange={handleChange} placeholder="Precio ($)" className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white outline-none focus:border-brand-orange" required />
-                                <select name="unit_type" value={formData.unit_type} onChange={handleChange} className="w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white outline-none focus:border-brand-orange">
+                                <select 
+                                    name="unit_type" 
+                                    value={formData.unit_type} 
+                                    onChange={handleChange} 
+                                    disabled={isMeatCategory(formData.category_id)}
+                                    className={`w-full bg-brand-brown-dark border border-brand-brown-light/30 rounded-lg p-3 text-white outline-none focus:border-brand-orange ${isMeatCategory(formData.category_id) ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                >
                                     <option value="KG">Por Kilo (KG)</option>
                                     <option value="UNIT">Por Unidad</option>
                                     <option value="BULTO">Por Bulto</option>
