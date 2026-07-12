@@ -30,6 +30,11 @@ export const AdminDashboard = ({ user, onNavigate }) => {
     // Validar Rol para mostrar/ocultar stats sensibles
     const isFullAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
 
+    const displayedActiveOrders = stats.activeOrders?.filter(o => {
+        if (isFullAdmin) return true;
+        return o.assigned_to === null || o.assigned_to === user?.id;
+    }) || [];
+
     // Cargar estadísticas reales al entrar
     const fetchStats = async (silent = false) => {
         if (!silent) setLoading(true);
@@ -835,7 +840,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                             <FaClipboardList /> Por Despachar
                         </h3>
                         <span className="text-xs font-bold bg-brand-orange text-white px-2 py-1 rounded-full">
-                            {stats.activeOrders?.length || 0}
+                            {displayedActiveOrders.length}
                         </span>
                     </div>
                     
@@ -851,7 +856,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-brand-brown-light/10">
-                                {stats.activeOrders?.length === 0 ? (
+                                {displayedActiveOrders.length === 0 ? (
                                     <tr>
                                         <td colSpan="5" className="px-6 py-12 text-center text-brand-gray opacity-50">
                                             <div className="flex flex-col items-center">
@@ -861,7 +866,7 @@ export const AdminDashboard = ({ user, onNavigate }) => {
                                         </td>
                                     </tr>
                                 ) : (
-                                    stats.activeOrders?.map(order => (
+                                    displayedActiveOrders.map(order => (
                                         <tr key={order.id} className="hover:bg-brand-brown-light/5 transition-colors cursor-pointer" onClick={() => handleViewDetails(order)}>
                                             <td className="px-6 py-4">
                                                 <div className="font-mono font-bold text-white">{order.order_code}</div>

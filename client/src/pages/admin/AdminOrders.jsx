@@ -141,18 +141,29 @@ export const AdminOrders = ({ user }) => {
 
     // Filtrar pedidos según la pestaña seleccionada
     const getFilteredOrdersByTab = () => {
+        const isAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
+
         if (activeTab === 'available') {
             return orders.filter(o => o.assigned_to === null && o.status === 'PENDING');
         }
         if (activeTab === 'mine') {
-            const isAdmin = user?.role === 'ADMIN' || user?.role === 'OWNER';
             if (isAdmin) {
                 return orders.filter(o => o.assigned_to !== null && o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
             } else {
                 return orders.filter(o => o.assigned_to === user?.id && o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
             }
         }
-        return orders;
+        // activeTab === 'all'
+        if (isAdmin) {
+            return orders;
+        } else {
+            // Un empleado común NO puede ver pedidos en proceso de otros empleados
+            return orders.filter(o => {
+                const isAssignedToOther = o.assigned_to !== null && o.assigned_to !== user?.id;
+                const isInProcess = o.status !== 'COMPLETED' && o.status !== 'CANCELLED';
+                return !(isAssignedToOther && isInProcess);
+            });
+        }
     };
 
     const tabFilteredOrders = getFilteredOrdersByTab();
@@ -455,7 +466,6 @@ export const AdminOrders = ({ user }) => {
                 >
                     <option value="" className="bg-brand-brown">Todos los Estados</option>
                     <option value="PENDING" className="bg-brand-brown text-yellow-500">Pendientes</option>
-                    <option value="CONFIRMED" className="bg-brand-brown text-blue-500">Confirmados</option>
                     <option value="COMPLETED" className="bg-brand-brown text-green-500">Entregados</option>
                     <option value="CANCELLED" className="bg-brand-brown text-red-500">Cancelados</option>
                 </select>
