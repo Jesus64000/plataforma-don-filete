@@ -108,20 +108,59 @@ export const AdminProducts = ({ onBack, user }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         
-        const selectedCategoryName = categories.find(c => Number(c.id) === Number(formData.category_id))?.name || 'General';
         const accentColor = config?.hero_badge_color || '#FF6B00';
 
+        // Variables de comparación
+        const oldName = isEditing ? currentProduct?.name : '';
+        const newName = formData.name;
+        const nameDisplay = isEditing && oldName !== newName
+            ? `<span class="line-through text-red-400/80 mr-1.5">${oldName}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${newName}</span>`
+            : `<span class="text-white font-bold">${newName}</span>`;
+
+        const oldPrice = isEditing ? Number(currentProduct?.price) : 0;
+        const newPrice = Number(formData.price);
+        const priceDisplay = isEditing && oldPrice !== newPrice
+            ? `<span class="line-through text-red-400/80 mr-1.5">${formatPrice(oldPrice)}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${formatPrice(newPrice)}</span>`
+            : `<span class="text-white font-bold">${formatPrice(newPrice)}</span>`;
+
+        const oldCategoryId = isEditing ? Number(currentProduct?.category_id) : null;
+        const newCategoryId = Number(formData.category_id);
+        const oldCategoryName = categories.find(c => Number(c.id) === oldCategoryId)?.name || 'General';
+        const newCategoryName = categories.find(c => Number(c.id) === newCategoryId)?.name || 'General';
+        const categoryDisplay = isEditing && oldCategoryId !== newCategoryId
+            ? `<span class="line-through text-red-400/80 mr-1.5">${oldCategoryName}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${newCategoryName}</span>`
+            : `<span class="text-white font-bold">${newCategoryName}</span>`;
+
+        const oldUnitType = isEditing ? currentProduct?.unit_type : '';
+        const newUnitType = formData.unit_type;
+        const translateUnit = (u) => u === 'KG' ? 'Venta por Kilogramo (KG)' : 'Venta por Unidad (UNIDAD)';
+        const unitDisplay = isEditing && oldUnitType !== newUnitType
+            ? `<span class="line-through text-red-400/80 mr-1.5">${translateUnit(oldUnitType)}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${translateUnit(newUnitType)}</span>`
+            : `<span class="text-white font-bold">${translateUnit(newUnitType)}</span>`;
+
+        const oldFeatured = isEditing ? (currentProduct?.is_featured ? 1 : 0) : 0;
+        const newFeatured = formData.is_featured ? 1 : 0;
+        const featuredDisplay = isEditing && oldFeatured !== newFeatured
+            ? `<span class="line-through text-red-400/80 mr-1.5">${oldFeatured ? 'Sí' : 'No'}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${newFeatured ? 'Sí' : 'No'}</span>`
+            : `<span class="${newFeatured ? 'text-green-400' : 'text-gray-400'} font-bold">${newFeatured ? 'Sí' : 'No'}</span>`;
+
+        const oldActive = isEditing ? (currentProduct?.is_active !== undefined ? (currentProduct.is_active ? 1 : 0) : 1) : 1;
+        const newActive = formData.is_active ? 1 : 0;
+        const activeDisplay = isEditing && oldActive !== newActive
+            ? `<span class="line-through text-red-400/80 mr-1.5">${oldActive ? 'Activo' : 'Inactivo'}</span> <span class="text-brand-orange">➡️</span> <span class="text-green-400 font-bold ml-1.5">${newActive ? 'Activo' : 'Inactivo'}</span>`
+            : `<span class="${newActive ? 'text-green-400' : 'text-red-400'} font-bold">${newActive ? 'Activo' : 'Inactivo'}</span>`;
+
         const result = await Swal.fire({
-            title: 'Verificar Datos del Producto',
+            title: isEditing ? 'Verificar Cambios del Producto' : 'Verificar Datos del Producto',
             html: `
                 <div class="text-left space-y-3 bg-brand-brown-dark/50 p-4 rounded-xl border border-brand-brown-light/20 text-sm">
-                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Nombre del Producto:</strong> <span class="text-white font-bold text-base">${formData.name}</span></p>
-                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Precio:</strong> <span class="text-white font-bold text-base">${formatPrice(formData.price)}</span></p>
-                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Categoría:</strong> <span class="text-brand-orange font-bold text-sm">${selectedCategoryName}</span></p>
-                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Unidad de Venta:</strong> <span class="text-white font-medium">${formData.unit_type === 'KG' ? 'Venta por Kilogramo (KG)' : 'Venta por Unidad (UNIDAD)'}</span></p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Nombre del Producto:</strong> ${nameDisplay}</p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Precio:</strong> ${priceDisplay}</p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Categoría:</strong> ${categoryDisplay}</p>
+                    <p class="mb-2"><strong class="text-brand-gray uppercase text-[10px] block">Unidad de Venta:</strong> ${unitDisplay}</p>
                     <div class="flex gap-4 mt-3 pt-2 border-t border-brand-brown-light/10">
-                        <div><strong class="text-brand-gray uppercase text-[9px] block">Destacado:</strong> <span class="${formData.is_featured ? 'text-green-400' : 'text-gray-400'} font-bold">${formData.is_featured ? 'Sí' : 'No'}</span></div>
-                        <div><strong class="text-brand-gray uppercase text-[9px] block">Estado:</strong> <span class="${formData.is_active ? 'text-green-400' : 'text-red-400'} font-bold">${formData.is_active ? 'Activo' : 'Inactivo'}</span></div>
+                        <div><strong class="text-brand-gray uppercase text-[9px] block">Destacado:</strong> ${featuredDisplay}</div>
+                        <div><strong class="text-brand-gray uppercase text-[9px] block">Estado:</strong> ${activeDisplay}</div>
                     </div>
                 </div>
                 <p class="text-brand-gray text-xs mt-4 text-center">¿Todos los datos son correctos para proceder?</p>
