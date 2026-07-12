@@ -50,9 +50,31 @@ exports.getEmployees = async (req, res) => {
     }
 };
 
+const validateCorporateEmail = (email) => {
+    if (!email) return 'El correo electrónico es obligatorio';
+    if (!email.toLowerCase().endsWith('@donfilete.com')) {
+        return 'El correo del empleado debe pertenecer al dominio corporativo @donfilete.com';
+    }
+    const parts = email.split('@');
+    if (parts.length !== 2) {
+        return 'El correo corporativo no es válido';
+    }
+    const localPart = parts[0];
+    const localPartRegex = /^[a-zA-Z0-9._-]+$/;
+    if (!localPartRegex.test(localPart)) {
+        return 'El nombre de usuario del correo corporativo contiene caracteres no válidos (solo se permiten letras, números, puntos, guiones y guiones bajos)';
+    }
+    return null;
+};
+
 // CREAR EMPLEADO
 exports.createEmployee = async (req, res) => {
     const { full_name, email, password, role } = req.body;
+
+    const emailError = validateCorporateEmail(email);
+    if (emailError) {
+        return res.status(400).json({ message: emailError });
+    }
 
     if (!['ADMIN', 'EMPLOYEE'].includes(role)) {
         return res.status(400).json({ message: 'Rol inválido' });
@@ -82,6 +104,11 @@ exports.createEmployee = async (req, res) => {
 exports.updateEmployee = async (req, res) => {
     const { id } = req.params;
     const { full_name, email, role, password } = req.body;
+
+    const emailError = validateCorporateEmail(email);
+    if (emailError) {
+        return res.status(400).json({ message: emailError });
+    }
 
     try {
         let query = 'UPDATE users SET full_name = ?, email = ?, role = ?';

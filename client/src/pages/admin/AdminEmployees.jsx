@@ -274,7 +274,14 @@ export const AdminEmployees = () => {
                                         type="text"
                                         required
                                         value={formData.email.replace('@donfilete.com', '')}
-                                        onChange={(e) => setFormData({...formData, email: e.target.value.replace('@donfilete.com', '')})}
+                                        onChange={(e) => {
+                                            let val = e.target.value;
+                                            if (val.includes('@')) {
+                                                val = val.split('@')[0];
+                                            }
+                                            const cleanVal = val.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase();
+                                            setFormData({...formData, email: cleanVal});
+                                        }}
                                         className="flex-1 bg-transparent px-4 py-3 text-white focus:outline-none"
                                         placeholder="Ej. juan"
                                     />
