@@ -485,7 +485,7 @@ const MainContent = () => {
         }
     };
 
-    const bestSellers = products.slice(0, 4);
+    const bestSellers = products.filter(product => product.is_featured === 1);
 
     // NAVEGACIÓN
     let currentView;

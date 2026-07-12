@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import Swal from 'sweetalert2';
 import { FaSave, FaStore, FaWhatsapp, FaImage, FaPalette, FaFont, FaFacebook, FaInstagram, FaTiktok, FaMapMarkerAlt, FaPhone, FaEnvelope, FaTag, FaLock, FaMoneyBillWave, FaSync } from 'react-icons/fa';
 import { SketchPicker } from 'react-color';
 import { useConfig } from '../../context/ConfigContext';
@@ -242,7 +243,28 @@ export const AdminSettings = () => {
     }, []);
 
     const handleReset = async () => {
-        if (!window.confirm("¿Estás seguro de restablecer TODO a los valores por defecto? Se perderán las fotos, colores y textos actuales.")) return;
+        const result = await Swal.fire({
+            title: '¿Restablecer configuración?',
+            text: '¿Estás seguro de restablecer TODO a los valores por defecto? Se perderán las fotos, colores y textos actuales.',
+            icon: 'warning',
+            iconColor: '#EF4444',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, restablecer',
+            cancelButtonText: 'Cancelar',
+            background: '#2A1B12',
+            color: '#F3F4F6',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                title: 'text-2xl font-display font-bold text-white mb-2',
+                htmlContainer: 'text-brand-gray text-base mb-4',
+                confirmButton: 'bg-red-600 px-8 py-3 rounded-xl font-bold text-white shadow-lg hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6'
+            }
+        });
+
+        if (!result.isConfirmed) return;
         
         setLoading(true);
         try {
@@ -251,11 +273,38 @@ export const AdminSettings = () => {
             setLogoPreview(resolveImageUrl(res.data.config.logo_url));
             setHeroPreview(resolveImageUrl(res.data.config.hero_image_url));
             setPromoPreview(resolveImageUrl(res.data.config.promo_image_url));
-            alert(res.data.message);
             refreshConfig();
+            
+            Swal.fire({
+                title: '¡Restablecido!',
+                text: 'La configuración ha sido restablecida correctamente.',
+                icon: 'success',
+                iconColor: '#22c55e',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2',
+                    htmlContainer: 'text-brand-gray text-sm'
+                }
+            });
         } catch (error) {
             console.error(error);
-            alert("Error al restablecer: " + (error.response?.data?.error || error.message));
+            Swal.fire({
+                title: 'Error',
+                text: "Error al restablecer: " + (error.response?.data?.error || error.message),
+                icon: 'error',
+                iconColor: '#EF4444',
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2',
+                    htmlContainer: 'text-brand-gray text-sm'
+                }
+            });
         } finally {
             setLoading(false);
         }

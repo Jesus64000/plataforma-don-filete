@@ -2,7 +2,7 @@ import React from 'react';
 import { useCart } from '../../context/CartContext';
 import { SERVER_URL } from '../../services/api';
 import { useCurrency } from '../../context/CurrencyContext'; // Añadido
-import { FaCartPlus, FaBan, FaEye, FaStopwatch } from 'react-icons/fa';
+import { FaCartPlus, FaBan, FaEye, FaStopwatch, FaStar } from 'react-icons/fa';
 import { getUnitLabel } from '../../utils/unitQuantity';
 
 export const ProductCard = ({ product, onQuickView, onProductClick }) => { // onProductClick añadido
@@ -29,6 +29,12 @@ export const ProductCard = ({ product, onQuickView, onProductClick }) => { // on
                 {!isOutOfStock && isNew && (
                     <span className="bg-green-500 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
                         <FaStopwatch/> Nuevo
+                    </span>
+                )}
+
+                {!isOutOfStock && product.is_featured === 1 && (
+                    <span className="bg-yellow-400 text-brand-brown-dark text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
+                        <FaStar className="text-[9px]" /> TOP
                     </span>
                 )}
             </div>

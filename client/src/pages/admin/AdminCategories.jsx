@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import Swal from 'sweetalert2';
 import { 
     FaPlus, FaTrash, FaEdit, FaTimes, FaTag, FaDrumstickBite, FaHamburger, FaBacon, FaFish, 
     FaLeaf, FaCarrot, FaPepperHot, FaLemon, FaWineBottle, FaCheese, FaFire, FaGlassCheers, 
@@ -149,9 +150,64 @@ export const AdminCategories = ({ onBack }) => {
 
     // Borrar
     const handleDelete = async (id) => {
-        if (window.confirm('¿Borrar categoría? Los productos quedarán ocultos.')) {
+        const result = await Swal.fire({
+            title: '¿Borrar categoría?',
+            text: 'Los productos asociados a esta categoría quedarán ocultos.',
+            icon: 'warning',
+            iconColor: '#EF4444',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, borrar',
+            cancelButtonText: 'Cancelar',
+            background: '#2A1B12',
+            color: '#F3F4F6',
+            buttonsStyling: false,
+            customClass: {
+                popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl backdrop-blur-xl bg-brand-brown/95',
+                title: 'text-2xl font-display font-bold text-white mb-2',
+                htmlContainer: 'text-brand-gray text-base mb-4',
+                confirmButton: 'bg-red-600 px-8 py-3 rounded-xl font-bold text-white shadow-lg hover:scale-105 transition-all mx-2',
+                cancelButton: 'bg-brand-brown-light/20 px-8 py-3 rounded-xl font-bold text-brand-gray hover:bg-brand-brown-light/40 transition-all mx-2',
+                actions: 'mt-6'
+            }
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
             await api.delete(`/categories/${id}`);
             fetchCategories();
+            
+            Swal.fire({
+                title: '¡Borrado!',
+                text: 'La categoría ha sido eliminada correctamente.',
+                icon: 'success',
+                iconColor: '#22c55e',
+                timer: 1500,
+                showConfirmButton: false,
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2',
+                    htmlContainer: 'text-brand-gray text-sm'
+                }
+            });
+        } catch (error) {
+            console.error(error);
+            const msg = error.response?.data?.error || "Error al eliminar la categoría.";
+            Swal.fire({
+                title: 'Error',
+                text: `No se pudo eliminar: ${msg}`,
+                icon: 'error',
+                iconColor: '#EF4444',
+                background: '#2A1B12',
+                color: '#F3F4F6',
+                customClass: {
+                    popup: 'rounded-[2rem] border border-brand-brown-light/30 shadow-2xl bg-brand-brown/95',
+                    title: 'text-xl font-display font-bold text-white mb-2',
+                    htmlContainer: 'text-brand-gray text-sm'
+                }
+            });
         }
     };
 
