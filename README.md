@@ -36,13 +36,13 @@
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    B2C["Tienda Pública B2C<br/>React 19 + Vite"] --> API["Backend API<br/>Node.js + Express 5"]
-    ERP["Panel Admin / ERP<br/>React 19 + Vite"] --> API
-    API --> DB[("MySQL<br/>Sequelize ORM")]
-    API --> BLOB["Vercel Blob / Multer"]
-    API --> MAIL["Resend / Nodemailer"]
-    CRON["node-cron<br/>Tasa BCV"] --> DB
+graph LR
+    B2C["Tienda Publica B2C - React 19"] --> API["Backend API - Express 5"]
+    ERP["Panel Admin ERP - React 19"] --> API
+    API --> DB[("MySQL - Sequelize ORM")]
+    API --> BLOB["Vercel Blob + Multer"]
+    API --> MAIL["Resend + Nodemailer"]
+    CRON["node-cron - Tasa BCV"] --> DB
 ```
 
 ---
