@@ -84,11 +84,9 @@ plataforma-don-filete/
 │   ├── .env.example                    # Plantilla de variables de entorno
 │   ├── vercel.json                     # Configuración de despliegue serverless
 │   └── index.js                        # Punto de entrada
-├── docs/                               # Wiki técnica oficial del sistema
-├── don_filete_db.sql                   # Script SQL de base de datos
-├── GUIA_DESPLIEGUE.md                  # Guía de despliegue
-├── GUIA_EXPLICATIVA_DON_FILETE.md      # Visión funcional y operativa
-└── GUIA_MIGRACION_Y_CONFIGURACION.md   # Migración y configuración de entorno
+├── database/                           # Script SQL principal de la base de datos
+│   └── don_filete_db.sql
+└── docs/                               # Wiki técnica oficial y guías operativas
 ```
 
 ---
@@ -97,7 +95,7 @@ plataforma-don-filete/
 
 ### Requisitos previos
 - **Node.js >= 18** y **npm**.
-- **MySQL** (importar `don_filete_db.sql` o ejecutar `server/import_db.js`).
+- **MySQL** (importar `database/don_filete_db.sql` o ejecutar `server/import_db.js`).
 
 ### 1. Backend
 ```bash
@@ -127,9 +125,9 @@ npm run dev
 | [`docs/guia_google_login.md`](docs/guia_google_login.md) | Configuración de inicio de sesión con Google OAuth. |
 | [`docs/manual_instalacion.md`](docs/manual_instalacion.md) | Manual paso a paso de instalación. |
 | [`docs/manual_usuario.md`](docs/manual_usuario.md) | Guía de uso del panel y la tienda. |
-| [`GUIA_DESPLIEGUE.md`](GUIA_DESPLIEGUE.md) | Despliegue en producción. |
-| [`GUIA_EXPLICATIVA_DON_FILETE.md`](GUIA_EXPLICATIVA_DON_FILETE.md) | Explicación funcional del negocio. |
-| [`GUIA_MIGRACION_Y_CONFIGURACION.md`](GUIA_MIGRACION_Y_CONFIGURACION.md) | Migración de datos y entorno. |
+| [`docs/GUIA_DESPLIEGUE.md`](docs/GUIA_DESPLIEGUE.md) | Despliegue en producción. |
+| [`docs/GUIA_EXPLICATIVA_DON_FILETE.md`](docs/GUIA_EXPLICATIVA_DON_FILETE.md) | Explicación funcional del negocio. |
+| [`docs/GUIA_MIGRACION_Y_CONFIGURACION.md`](docs/GUIA_MIGRACION_Y_CONFIGURACION.md) | Migración de datos y entorno. |
 
 ---
 
